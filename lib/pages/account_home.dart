@@ -1,3 +1,7 @@
+import 'session_history_page.dart';
+import 'my_profile_page.dart';
+import 'session_room_page.dart';
+import 'mentor_lobby.dart';
 import 'request_topic_page.dart';
 import '../widgets/clinic_feedback.dart';
 
@@ -32,10 +36,25 @@ class _AccountHomeState extends State<AccountHome> {
         .single();
   }
 
+  Future<void> openProfile(String role) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MyProfilePage(
+          role,
+          signOut: signOut,
+          onSaved: () => setState(load),
+        ),
+      ),
+    );
+  }
+
   Future<void> signOut() async {
     if (signingOut) return;
     setState(() => signingOut = true);
     try {
+      await WidgetsBinding.instance.endOfFrame;
+      await Future<void>.delayed(const Duration(milliseconds: 550));
       await db.auth.signOut();
     } catch (_) {
       if (mounted) {
@@ -57,8 +76,34 @@ class _AccountHomeState extends State<AccountHome> {
       if (user != null && user['role'] == null) {
         return RoleSetup(onSignOut: signOut, onComplete: () => setState(load));
       }
+      if (user?['role'] == 'mentor') {
+        return MentorLobby(
+          name: [
+            user!['first_name'],
+            user['last_name'],
+          ].whereType<String>().join(' ').trim(),
+          repository: AppointmentRepository(db),
+          openProfile: () => openProfile('mentor'),
+        );
+      }
       if (user?['role'] == 'mentee') {
         return MenteeHome(
+          openHistory: (item) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SessionHistoryPage(
+                AppointmentRepository(db),
+                item.id,
+                item.topic,
+              ),
+            ),
+          ),
+          openRoom: (id) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SessionRoomPage(AppointmentRepository(db), id),
+            ),
+          ),
           name: [user!['first_name'], user['last_name']]
               .whereType<String>()
               .map((name) => name.trim())
@@ -71,7 +116,7 @@ class _AccountHomeState extends State<AccountHome> {
             ),
           ),
           watchFeed: AppointmentRepository(db).watchFeed,
-          onSignOut: signOut,
+          openProfile: () => openProfile('mentee'),
         );
       }
       return Scaffold(

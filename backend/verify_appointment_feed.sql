@@ -16,9 +16,6 @@ begin
     insert into auth.users(id,email,raw_user_meta_data)
     values(actor,actor::text||'@example.invalid',
       jsonb_build_object('first_name',case when actor=m then 'Lead' else 'Student' end));
-    if actor in (m,rival) then
-      insert into private.mentor_approvals(email) values(actor::text||'@example.invalid');
-    end if;
     set local role authenticated;
     perform set_config('request.jwt.claim.sub',actor::text,true);
     perform public.complete_onboarding(case when actor in (m,rival) then 'mentor' else 'mentee' end);

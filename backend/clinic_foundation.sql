@@ -61,9 +61,6 @@ begin
  select role into existing from public.users where id=auth.uid() for update;
  if not found then raise exception 'Profile missing'; end if;
  if existing is not null then raise exception 'Your role has already been set'; end if;
- if chosen_role='mentor' and not exists(select 1 from private.mentor_approvals a join auth.users u on lower(u.email)=a.email where u.id=auth.uid()) then
- raise exception 'Mentor access needs clinic approval. Your account has been created; contact the clinic and try again after approval.';
- end if;
  update public.users set role=chosen_role where id=auth.uid();
 end $function$;
 CREATE OR REPLACE FUNCTION private.on_signup()
@@ -96,7 +93,7 @@ create function private.can_view(aid uuid) returns boolean language sql stable s
  select auth.uid() is not null and (private.participates(aid) or exists(
  select 1 from public.appointments a join public.users u on u.id=auth.uid() and u.role='mentor'
  where a.id=aid and
- ((a.status='pending' and (a.target_mentor_id is null or a.target_mentor_id=u.id) and (a.topic='Other' or a.topic=any(u.specialties)))
+ ((a.status='pending' and (a.target_mentor_id is null or a.target_mentor_id=u.id) and (a.target_mentor_id=u.id or a.topic='Other' or a.topic=any(u.specialties)))
  or a.status in ('accepted','in_progress'))));
 $$;
 revoke all on function private.is_mentor(),private.participates(uuid),private.can_view(uuid) from public;
@@ -135,7 +132,7 @@ begin
  if action='create' then
   if myrole<>'mentee' then raise exception 'Only mentees create requests'; end if;
   target:=nullif(payload->>'target_mentor_id','')::uuid;
-  if target is not null and not exists(select 1 from public.users where id=target and role='mentor' and (payload->>'topic'='Other' or payload->>'topic'=any(specialties))) then raise exception 'Mentor is not eligible for topic'; end if;
+  if target is not null and not exists(select 1 from public.users where id=target and role='mentor') then raise exception 'Mentor is not eligible for topic'; end if;
   insert into public.appointments(mentee_id,target_mentor_id,topic,custom_topic,scheduled_at,course_code,professor_name)
   values(uid,target,payload->>'topic',case when payload->>'topic'='Other' then trim(payload->>'custom_topic') end,
   nullif(payload->>'scheduled_at','')::timestamptz,nullif(trim(payload->>'course_code'),''),nullif(trim(payload->>'professor_name'),''))
@@ -148,7 +145,7 @@ begin
  if not found then raise exception 'Request not found'; end if;
  select exists(select 1 from public.participating_mentors where appointment_id=aid and mentor_id=uid and is_primary) into primary_mentor;
  if action='claim' then
-  if myrole<>'mentor' or a.status<>'pending' or (a.target_mentor_id is not null and a.target_mentor_id<>uid) or not exists(select 1 from public.users where id=uid and (a.topic='Other' or a.topic=any(specialties))) then raise exception 'Request unavailable or not eligible'; end if;
+  if myrole<>'mentor' or a.status<>'pending' or (a.target_mentor_id is not null and a.target_mentor_id<>uid) or (a.target_mentor_id is null and not exists(select 1 from public.users where id=uid and (a.topic='Other' or a.topic=any(specialties)))) then raise exception 'Request unavailable or not eligible'; end if;
   insert into public.participating_mentors(appointment_id,mentor_id,is_primary) values(aid,uid,true);
   update public.appointments set status='accepted' where id=aid;
  elsif action='join' then
@@ -160,8 +157,11 @@ begin
  elsif action='retarget' then
   if a.mentee_id<>uid or a.status<>'pending' then raise exception 'Only pending own requests can be changed'; end if;
   target:=nullif(payload->>'target_mentor_id','')::uuid;
-  if target is not null and not exists(select 1 from public.users where id=target and role='mentor' and (a.topic='Other' or a.topic=any(specialties))) then raise exception 'Mentor is not eligible'; end if;
+  if target is not null and not exists(select 1 from public.users where id=target and role='mentor') then raise exception 'Mentor is not eligible'; end if;
   update public.appointments set target_mentor_id=target where id=aid;
+ elsif action='unready' then
+  if a.status<>'accepted' or not(a.mentee_id=uid or primary_mentor) then raise exception 'Cannot change readiness'; end if;
+  update public.appointments set mentee_ready=mentee_ready and mentee_id<>uid,mentor_ready=mentor_ready and not primary_mentor where id=aid;
  elsif action='ready' then
   if a.status<>'accepted' or not(a.mentee_id=uid or primary_mentor) then raise exception 'Cannot mark ready'; end if;
   update public.appointments set mentee_ready=mentee_ready or mentee_id=uid,mentor_ready=mentor_ready or primary_mentor where id=aid;

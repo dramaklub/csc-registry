@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+
+import '../appointment_detail.dart';
+import '../clinic_client.dart';
+import '../widgets/clinic_loader.dart';
+import '../widgets/profile_overview.dart';
+import 'clinic_profile_page.dart';
+
+class MyProfilePage extends StatefulWidget {
+  const MyProfilePage(
+    this.role, {
+    super.key,
+    required this.signOut,
+    required this.onSaved,
+  });
+  final String role;
+  final VoidCallback signOut, onSaved;
+  @override
+  State<MyProfilePage> createState() => _MyProfilePageState();
+}
+
+class _MyProfilePageState extends State<MyProfilePage> {
+  Future<EligibleMentor> load() async {
+    final user = db.auth.currentUser!;
+    final row = await db
+        .from('users')
+        .select(
+          'id,first_name,last_name,bio,course,year_level,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
+        )
+        .eq('id', user.id)
+        .single();
+    if ([row['first_name'], row['last_name']].join().trim().isEmpty) {
+      row['first_name'] = user.userMetadata?['full_name'] ?? '';
+    }
+    return EligibleMentor.fromJson(row);
+  }
+
+  late Future<EligibleMentor> person = load();
+  Future<void> edit([int? day]) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ClinicProfilePage(widget.role, addDay: day),
+      ),
+    );
+    if (saved == true && mounted) {
+      widget.onSaved();
+      setState(() => person = load());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFFAF9F6),
+    appBar: AppBar(
+      backgroundColor: const Color(0xFFFAF9F6),
+      centerTitle: true,
+      title: const Text('Profile'),
+    ),
+    body: SafeArea(
+      child: FutureBuilder<EligibleMentor>(
+        future: person,
+        builder: (context, s) {
+          if (s.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: () => setState(() => person = load()),
+                child: const Text('Unable to load profile · Retry'),
+              ),
+            );
+          }
+          if (!s.hasData) return const Center(child: ClinicLoader());
+          return ProfileOverview(
+            person: s.data!,
+            reference: clinicClock(DateTime.now()),
+            mentor: widget.role == 'mentor',
+            email: db.auth.currentUser?.email,
+            edit: () => edit(),
+            addSlot: edit,
+            signOut: () {
+              Navigator.pop(context);
+              widget.signOut();
+            },
+          );
+        },
+      ),
+    ),
+  );
+}

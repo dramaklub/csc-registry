@@ -3,8 +3,8 @@ returns table(id uuid, name text, specialties text[])
 language sql stable security invoker set search_path='' as $$
   select u.id, trim(concat_ws(' ',u.first_name,u.last_name)), u.specialties
   from public.users u join public.topics t on t.name=topic_name
-  where u.role='mentor' and (t.name='Other' or t.name=any(u.specialties))
-  order by u.last_name,u.first_name,u.id;
+  where u.role='mentor'
+  order by (t.name=any(u.specialties)) desc,u.last_name,u.first_name,u.id;
 $$;
 
 create function public.appointment_detail(room_id uuid) returns jsonb

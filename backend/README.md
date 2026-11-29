@@ -1,7 +1,7 @@
 # Backend and authentication foundation
 
 For a fresh Supabase project, apply `clinic_foundation.sql`, `appointment_qr.sql`,
-`appointment_feed.sql`, `request_reads.sql`, and `session_history.sql` in order.
+`appointment_feed.sql`, `request_reads.sql`, `session_history.sql`, and `profile_setup.sql` in order.
 Then run the five `verify_*.sql` transaction scripts.
 
 Project: CCE Skills Clinic
@@ -11,7 +11,7 @@ Dashboard: https://supabase.com/dashboard/project/dpbfgyhsshoosaolniqb
 ## Implemented
 - Email/password registration and login; session persistence and sign-out.
 - Signup creates a profile with a null role. After sign-in, `complete_onboarding`
-  assigns the user's permanent role once. Mentor selection requires clinic approval.
+  assigns the user's permanent role once. Both roles are available at onboarding.
 - Role-aware home placeholder (appointment screens are not implemented yet).
 - Database lifecycle RPC: create, claim, join, retarget, cancel, ready, finalize, feedback.
 - Row locking serializes concurrent claims and Ready changes.
@@ -26,19 +26,9 @@ Dashboard: https://supabase.com/dashboard/project/dpbfgyhsshoosaolniqb
   mentee ready and returns the current status. Manual Ready remains available.
   See `appointment_qr.sql` and its rollback test `verify_appointment_qr.sql`.
 
-## Approve a mentor before role selection
-Use the Supabase SQL Editor as the project owner, replacing the example email:
-
-```sql
-insert into private.mentor_approvals(email)
-values (lower('approved-mentor@example.edu'))
-on conflict (email) do nothing;
-```
-
-The signed-in person can then choose Mentor, including after an earlier approval denial.
-An existing Mentee account cannot switch roles through the app.
-Mentor specialties can currently be edited by the project owner in public.users.
-The profile editing screen will expose the permitted fields in a later step.
+## Mentor onboarding
+Signed-in users can select Mentor directly. An existing Mentee account cannot switch roles through the app.
+Both roles edit their profiles from Profile. Mentors maintain their specialties and weekly hours there.
 
 ## Run
 From theregistry:

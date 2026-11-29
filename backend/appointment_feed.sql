@@ -18,7 +18,7 @@ language sql stable security invoker set search_path = '' as $$
       (viewer.role = 'mentee' and a.mentee_id = viewer.id)
       or (viewer.role = 'mentor' and (
         (a.status = 'pending' and (a.target_mentor_id is null or a.target_mentor_id = viewer.id)
-          and (a.topic = 'Other' or a.topic = any(viewer.specialties)))
+          and (a.target_mentor_id = viewer.id or a.topic = 'Other' or a.topic = any(viewer.specialties)))
         or exists (select 1 from public.participating_mentors mine
                    where mine.appointment_id = a.id and mine.mentor_id = viewer.id)
       ))

@@ -1,4 +1,5 @@
 import 'widgets/clinic_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import 'dart:async';
@@ -81,7 +82,10 @@ class _AuthGateState extends State<_AuthGate> {
       onError: (Object error) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          showClinicToast(context, 'Could not verify your session. For password recovery, request a fresh link and open it on this phone.');
+          showClinicToast(
+            context,
+            'Could not verify your session. For password recovery, request a fresh link and open it on this phone.',
+          );
         });
         WidgetsBinding.instance.ensureVisualUpdate();
       },
@@ -105,7 +109,11 @@ class _AuthGateState extends State<_AuthGate> {
           await auth.updateUser(UserAttributes(password: password));
         },
         onSaved: () {
-          showClinicToast(context, 'Password updated.');
+          showClinicToast(
+            context,
+            'Password updated.',
+            kind: ToastKind.success,
+          );
           setState(() => recoveringUser = null);
         },
       );

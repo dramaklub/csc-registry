@@ -27,9 +27,37 @@ class ClinicLoader extends StatelessWidget {
                 strokeWidth: 2.5,
               ),
             ),
-            Image.asset('assets/skills-clinic-mark.png', width: 30, height: 30),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+class FeedSkeleton extends StatelessWidget {
+  const FeedSkeleton({super.key});
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Loading requests',
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final height in [60.0, 80.0, 80.0])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Container(
+                height: height,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEEE9F2),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+            ),
+          const LinearProgressIndicator(minHeight: 2),
+        ],
       ),
     ),
   );

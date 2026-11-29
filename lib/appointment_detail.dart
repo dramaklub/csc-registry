@@ -1,12 +1,47 @@
 import 'appointment_feed.dart';
 
+DateTime clinicClock(DateTime instant) =>
+    instant.toUtc().add(const Duration(hours: 8));
+
+class MentorWindow {
+  MentorWindow.fromJson(Map<String, dynamic> row)
+    : day = row['weekday'],
+      start = row['start_minute'],
+      end = row['end_minute'];
+  final int day, start, end;
+  bool covers(DateTime local) =>
+      local.weekday == day &&
+      local.hour * 60 + local.minute >= start &&
+      local.hour * 60 + local.minute < end;
+}
+
 class EligibleMentor {
   EligibleMentor.fromJson(Map<String, dynamic> row)
-    : id = row['id'] as String,
-      name = row['name'] as String,
-      specialties = List<String>.unmodifiable(row['specialties'] as List);
-  final String id, name;
+    : id = row['id'],
+      name = [row['first_name'], row['last_name']]
+          .whereType<String>()
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .join(' '),
+      bio = row['bio'] ?? '',
+      course = row['course'] ?? '',
+      year = row['year_level'],
+      specialties = List<String>.from(row['specialties']),
+      windows =
+          (row['mentor_weekly_hours'] as List)
+              .cast<Map<String, dynamic>>()
+              .map(MentorWindow.fromJson)
+              .toList()
+            ..sort((a, b) => a.start.compareTo(b.start));
+  final String id, name, bio, course;
+  final int? year;
   final List<String> specialties;
+  final List<MentorWindow> windows;
+  String get label => name.isEmpty ? 'Mentor' : name;
+  List<String> matches(String topic, DateTime local) => [
+    if (specialties.contains(topic)) 'Topic match',
+    if (windows.any((w) => w.covers(local))) 'Time match',
+  ];
 }
 
 class RoomMentor {

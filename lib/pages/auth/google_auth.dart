@@ -23,7 +23,7 @@ Future<String?> startGoogleAuth() async {
       .timeout(const Duration(seconds: 10));
   if (settings.statusCode != 200) throw StateError('Auth settings unavailable');
   if (jsonDecode(settings.body)['external']['google'] != true) {
-    return 'Google sign-in is not available yet. Use email to continue.';
+    return 'Google sign-in is temporarily unavailable. Please try again later.';
   }
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     await _initializeGoogle;

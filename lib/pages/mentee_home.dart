@@ -1,4 +1,5 @@
-import '../widgets/clinic_feedback.dart';
+import '../widgets/request_summary_header.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -15,13 +16,17 @@ class MenteeHome extends StatefulWidget {
     super.key,
     required this.name,
     required this.watchFeed,
-    required this.onSignOut,
+    required this.openProfile,
     required this.newRequest,
+    this.openRoom,
+    this.openHistory,
   });
   final Future<bool?> Function(BuildContext) newRequest;
+  final void Function(AppointmentSummary)? openHistory;
+  final void Function(String)? openRoom;
   final String name;
   final Stream<AppointmentFeed> Function() watchFeed;
-  final Future<void> Function() onSignOut;
+  final VoidCallback openProfile;
 
   @override
   State<MenteeHome> createState() => _MenteeHomeState();
@@ -39,40 +44,6 @@ class _MenteeHomeState extends State<MenteeHome> {
     super.dispose();
   }
 
-  Future<void> profile() async {
-    final signOut = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(displayName, style: Theme.of(context).textTheme.titleLarge),
-              const Text('Mentee'),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Sign out'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (signOut != true || !mounted) return;
-    try {
-      await widget.onSignOut();
-    } catch (_) {
-      if (mounted) {
-        showClinicToast(context, 'Unable to sign out. Please retry.');
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _paper,
@@ -84,7 +55,7 @@ class _MenteeHomeState extends State<MenteeHome> {
         selectedIndex: historyOnly ? 1 : 0,
         onDestinationSelected: (index) {
           if (index == 2) {
-            profile();
+            widget.openProfile();
             return;
           }
           setState(() => historyOnly = index == 1);
@@ -163,34 +134,11 @@ class _MenteeHomeState extends State<MenteeHome> {
                     ],
                   ),
                   const SizedBox(height: 30),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          historyOnly ? 'History' : 'Mentorship\nRequests',
-                          style: const TextStyle(
-                            fontSize: 38,
-                            height: 1.08,
-                            letterSpacing: -1.1,
-                            fontWeight: FontWeight.bold,
-                            color: _ink,
-                          ),
-                        ),
-                      ),
-                      if (!historyOnly &&
-                          snapshot.hasData &&
-                          !snapshot.hasError)
-                        Text(
-                          active.length.toString().padLeft(2, '0'),
-                          style: const TextStyle(
-                            fontSize: 58,
-                            height: 1,
-                            color: Color(0xFFBCAAD5),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                    ],
+                  RequestSummaryHeader(
+                    historyOnly ? 'History' : 'Mentorship\nRequests',
+                    snapshot.hasData && !snapshot.hasError
+                        ? (historyOnly ? history.length : active.length)
+                        : null,
                   ),
                   const SizedBox(height: 20),
                   if (snapshot.hasError) ...[
@@ -204,11 +152,12 @@ class _MenteeHomeState extends State<MenteeHome> {
                       ),
                     ),
                   ] else if (!snapshot.hasData)
-                    const Center(child: ClinicLoader())
+                    const FeedSkeleton()
                   else ...[
                     if (!historyOnly) ...[
                       if (active.isEmpty) const Text('No active requests.'),
-                      for (final item in active) _RequestCard(item: item),
+                      for (final item in active)
+                        _RequestCard(item: item, openRoom: widget.openRoom),
                       const SizedBox(height: 18),
                       const Text(
                         'Recent history',
@@ -222,7 +171,14 @@ class _MenteeHomeState extends State<MenteeHome> {
                     ],
                     if (history.isEmpty) const Text('No past sessions yet.'),
                     for (final item in historyOnly ? history : history.take(3))
-                      _HistoryRow(item: item),
+                      _HistoryRow(
+                        item: item,
+                        onTap:
+                            item.status == AppointmentStatus.completed &&
+                                widget.openHistory != null
+                            ? () => widget.openHistory!(item)
+                            : null,
+                      ),
                   ],
                 ],
               );
@@ -236,7 +192,7 @@ class _MenteeHomeState extends State<MenteeHome> {
 
 String _status(AppointmentStatus status) => switch (status) {
   AppointmentStatus.pending => 'Pending',
-  AppointmentStatus.accepted => 'Accepted',
+  AppointmentStatus.accepted => 'Mentor confirmed',
   AppointmentStatus.inProgress => 'In progress',
   AppointmentStatus.completed => 'Completed',
   AppointmentStatus.cancelled => 'Cancelled',
@@ -246,7 +202,8 @@ String _date(BuildContext context, DateTime date) =>
     MaterialLocalizations.of(context).formatShortDate(date.toLocal());
 
 class _RequestCard extends StatelessWidget {
-  const _RequestCard({required this.item});
+  const _RequestCard({required this.item, required this.openRoom});
+  final void Function(String)? openRoom;
   final AppointmentSummary item;
   @override
   Widget build(BuildContext context) {
@@ -313,6 +270,11 @@ class _RequestCard extends StatelessWidget {
                 ? 'Waiting for a mentor'
                 : 'Mentor assigned',
           ),
+          if (!pending && openRoom != null)
+            TextButton(
+              onPressed: () => openRoom!(item.id),
+              child: const Text('Open session room'),
+            ),
         ],
       ),
     );
@@ -320,12 +282,15 @@ class _RequestCard extends StatelessWidget {
 }
 
 class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.item});
+  const _HistoryRow({required this.item, required this.onTap});
+  final VoidCallback? onTap;
   final AppointmentSummary item;
   @override
   Widget build(BuildContext context) {
     final date = item.scheduledAt ?? item.createdAt;
     return ListTile(
+      onTap: onTap,
+      trailing: onTap == null ? null : const Icon(Icons.chevron_right),
       contentPadding: EdgeInsets.zero,
       leading: Container(
         padding: const EdgeInsets.all(10),

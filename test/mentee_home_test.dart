@@ -29,7 +29,7 @@ void main() {
           name: 'Sam',
           watchFeed: () => Stream.value(feed),
           newRequest: (_) async => false,
-          onSignOut: () async {},
+          openProfile: () async {},
         ),
       ),
     );

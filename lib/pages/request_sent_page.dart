@@ -25,7 +25,7 @@ class _RequestSentPageState extends State<RequestSentPage> {
     try {
       await widget.cancel();
       if (mounted) {
-        showClinicToast(context, 'Request cancelled.');
+        showClinicToast(context, 'Request cancelled.', kind: ToastKind.notice);
         Navigator.pop(context, true);
       }
     } catch (_) {
@@ -71,9 +71,7 @@ class _RequestSentPageState extends State<RequestSentPage> {
               subtitle: Text(
                 widget.scheduled == null
                     ? 'ASAP'
-                    : '${MaterialLocalizations.of(context)
-                              .formatMediumDate(widget.scheduled!)} · ${TimeOfDay.fromDateTime(widget.scheduled!)
-                              .format(context)}',
+                    : '${MaterialLocalizations.of(context).formatMediumDate(widget.scheduled!)} · ${TimeOfDay.fromDateTime(widget.scheduled!).format(context)}',
               ),
             ),
             ListTile(

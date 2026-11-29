@@ -1,5 +1,4 @@
 begin;
-insert into private.mentor_approvals(email) values('clinic-test-mentor@example.invalid');
 insert into auth.users(id,email,raw_user_meta_data) values
  ('00000000-0000-4000-8000-000000000101','clinic-test-mentee@example.invalid','{"role":"mentee","first_name":"Test"}'),
  ('00000000-0000-4000-8000-000000000102','clinic-test-mentor@example.invalid','{"role":"mentor","first_name":"Test"}'),
@@ -8,12 +7,6 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000101',true);
 do $$ begin
  if exists(select 1 from public.users where id=auth.uid() and role is not null) then raise exception 'Signup assigned a role'; end if;
- begin
-   perform public.complete_onboarding('mentor');
-   raise exception 'Unapproved mentor accepted';
- exception when raise_exception then
-   if sqlerrm not like 'Mentor access needs clinic approval%' then raise; end if;
- end;
 end $$;
 select public.complete_onboarding('mentee');
 do $$ begin

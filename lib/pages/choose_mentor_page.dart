@@ -1,3 +1,5 @@
+import 'mentor_preview.dart';
+
 import 'package:flutter/material.dart';
 
 import '../appointment_repository.dart';
@@ -25,7 +27,7 @@ class ChooseMentorPage extends StatefulWidget {
 
 class _ChooseMentorPageState extends State<ChooseMentorPage> {
   late Future<List<EligibleMentor>> mentors = widget.repository
-      .loadEligibleMentors(widget.topic);
+      .loadMentorDirectory();
   String? selected;
   bool busy = false;
 
@@ -80,15 +82,26 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                     return Center(
                       child: TextButton(
                         onPressed: () => setState(
-                          () => mentors = widget.repository.loadEligibleMentors(
-                            widget.topic,
-                          ),
+                          () =>
+                              mentors = widget.repository.loadMentorDirectory(),
                         ),
                         child: const Text('Unable to load mentors · Retry'),
                       ),
                     );
                   }
-                  final available = snapshot.data ?? [];
+                  final local = clinicClock(widget.scheduled ?? DateTime.now());
+                  final available = [...?snapshot.data]
+                    ..sort((a, b) {
+                      final score = b
+                          .matches(widget.topic, local)
+                          .length
+                          .compareTo(a.matches(widget.topic, local).length);
+                      if (score != 0) return score;
+                      final name = a.label.toLowerCase().compareTo(
+                        b.label.toLowerCase(),
+                      );
+                      return name == 0 ? a.id.compareTo(b.id) : name;
+                    });
                   final options = <({String? id, String label, String detail})>[
                     (
                       id: null,
@@ -98,8 +111,12 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                     for (final m in available)
                       (
                         id: m.id,
-                        label: m.name,
-                        detail: m.specialties.join(' · '),
+                        label: m.name.trim().isEmpty ? 'Mentor' : m.name,
+                        detail: [
+                          ...m.matches(widget.topic, local),
+                          if (m.matches(widget.topic, local).isEmpty)
+                            'View profile',
+                        ].join(' · '),
                       ),
                   ];
                   return ListView(
@@ -112,9 +129,14 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const Text(
-                        'Open your request to everyone, or choose someone to work with.',
+                        'Explore mentor profiles. Matches for your topic and time appear first.',
                       ),
                       const SizedBox(height: 20),
+                      if (available.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: Text('No mentor profiles are available yet.'),
+                        ),
                       for (final option in options)
                         Card(
                           color: option.id == selected
@@ -129,7 +151,25 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                                   ? Icons.radio_button_checked
                                   : Icons.radio_button_off,
                             ),
-                            onTap: () => setState(() => selected = option.id),
+                            onTap: () async {
+                              if (option.id == null) {
+                                setState(() => selected = null);
+                                return;
+                              }
+                              final mentor = available.firstWhere(
+                                (m) => m.id == option.id,
+                              );
+                              final chosen = await showModalBottomSheet<bool>(
+                                context: context,
+                                isScrollControlled: true,
+                                useSafeArea: true,
+                                showDragHandle: true,
+                                builder: (_) => MentorPreview(mentor, local),
+                              );
+                              if (mounted && chosen == true) {
+                                setState(() => selected = mentor.id);
+                              }
+                            },
                           ),
                         ),
                       const SizedBox(height: 24),

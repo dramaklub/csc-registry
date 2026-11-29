@@ -10,7 +10,6 @@ declare
   old_code uuid;
   mentor_email text := mentor::text || '@example.invalid';
 begin
-  insert into private.mentor_approvals(email) values (mentor_email);
   insert into auth.users(id,email) values (mentor,mentor_email),
     (mentee,mentee::text || '@example.invalid'),(outsider,outsider::text || '@example.invalid');
   set local role authenticated;

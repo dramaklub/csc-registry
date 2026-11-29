@@ -79,9 +79,58 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
     if (sent == true && mounted) Navigator.pop(context, true);
   }
 
+  static const paper = Color(0xFFFAF9F6);
+  static const field = Color(0xFFF0EDF3);
+  static const selectedFill = Color(0xFFDFD2F2);
+  static const purple = Color(0xFF5B3F91);
+
+  Widget labeled(String label, Widget child) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 6),
+      child,
+    ],
+  );
+
+  InputDecoration decoration([String? hint]) => InputDecoration(
+    hintText: hint,
+    filled: true,
+    fillColor: field,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+    border: OutlineInputBorder(
+      borderSide: BorderSide.none,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderSide: BorderSide.none,
+      borderRadius: BorderRadius.circular(14),
+    ),
+  );
+
+  Widget timeOption(String label, bool active, VoidCallback tap) => Expanded(
+    child: FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: active ? selectedFill : field,
+        foregroundColor: active ? purple : const Color(0xFF242326),
+        minimumSize: const Size(0, 48),
+      ),
+      onPressed: tap,
+      child: Semantics(selected: active, child: Text(label)),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Mentorship request'), centerTitle: true),
+    backgroundColor: paper,
+    appBar: AppBar(
+      backgroundColor: paper,
+      centerTitle: true,
+      title: const Text(
+        'Mentorship Request',
+        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+      ),
+    ),
     body: SafeArea(
       child: FutureBuilder<List<String>>(
         future: topics,
@@ -100,88 +149,166 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
             );
           }
           final selected = topic ?? names.first;
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              const LinearProgressIndicator(value: 0.5),
-              const SizedBox(height: 24),
-              Text(
-                'Select a topic',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const Text('Describe your topic, then set a time.'),
-              const SizedBox(height: 24),
-              DropdownButtonFormField<String>(
-                initialValue: selected,
-                decoration: const InputDecoration(labelText: 'Topic'),
-                items: [
-                  for (final name in names)
-                    DropdownMenuItem(value: name, child: Text(name)),
-                ],
-                onChanged: (v) => setState(() => topic = v),
-              ),
-              if (selected == 'Other')
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: TextFormField(
-                    initialValue: custom,
-                    decoration: const InputDecoration(
-                      labelText: 'Describe your topic',
+          final courseField = labeled(
+            'Course code (optional)',
+            TextField(
+              key: const ValueKey('course'),
+              decoration: decoration('e.g. IT 101'),
+              onChanged: (v) => course = v,
+            ),
+          );
+          final professorField = labeled(
+            'Professor (optional)',
+            TextField(
+              key: const ValueKey('professor'),
+              decoration: decoration('Professor’s name'),
+              onChanged: (v) => professor = v,
+            ),
+          );
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                    sliver: SliverList.list(
+                      children: [
+                        LinearProgressIndicator(
+                          value: .5,
+                          minHeight: 5,
+                          color: purple,
+                          backgroundColor: field,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Select a topic',
+                          style: TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -1,
+                          ),
+                        ),
+                        const Text(
+                          'Describe your topic, then set a time.',
+                          style: TextStyle(
+                            color: Color(0xFF68646E),
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+                        labeled(
+                          'Topic',
+                          DropdownButtonFormField<String>(
+                            initialValue: selected,
+                            isExpanded: true,
+                            decoration: decoration(),
+                            items: [
+                              for (final name in names)
+                                DropdownMenuItem(
+                                  value: name,
+                                  child: Text(
+                                    name,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) => setState(() => topic = v),
+                          ),
+                        ),
+                        if (selected == 'Other') ...[
+                          const SizedBox(height: 12),
+                          labeled(
+                            'Describe your topic',
+                            TextFormField(
+                              initialValue: custom,
+                              decoration: decoration('e.g. Git branching'),
+                              onChanged: (v) => custom = v,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        labeled(
+                          'When',
+                          Row(
+                            children: [
+                              timeOption(
+                                'ASAP',
+                                scheduled == null,
+                                () => setState(() => scheduled = null),
+                              ),
+                              const SizedBox(width: 10),
+                              timeOption(
+                                'Schedule',
+                                scheduled != null,
+                                chooseTime,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (scheduled != null) ...[
+                          const SizedBox(height: 12),
+                          labeled(
+                            'Date and time',
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                backgroundColor: field,
+                                alignment: Alignment.centerLeft,
+                              ),
+                              onPressed: chooseTime,
+                              child: Text(
+                                '${MaterialLocalizations.of(context).formatMediumDate(scheduled!)} · ${TimeOfDay.fromDateTime(scheduled!).format(context)}',
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: courseField),
+                            const SizedBox(width: 10),
+                            Expanded(child: professorField),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Material(
+                          color: star ? selectedFill : const Color(0xFFEEE7F5),
+                          borderRadius: BorderRadius.circular(16),
+                          child: CheckboxListTile(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: const Text('STAR session'),
+                            value: star,
+                            onChanged: (v) => setState(() => star = v ?? false),
+                          ),
+                        ),
+                      ],
                     ),
-                    onChanged: (v) => custom = v,
                   ),
-                ),
-              const SizedBox(height: 20),
-              const Text('When'),
-              const SizedBox(height: 8),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('ASAP')),
-                  ButtonSegment(value: true, label: Text('Schedule')),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 54,
+                          child: FilledButton(
+                            onPressed: () => next(selected),
+                            child: const Text('Choose mentor'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
-                selected: {scheduled != null},
-                onSelectionChanged: (v) {
-                  if (v.first) {
-                    chooseTime();
-                  } else {
-                    setState(() => scheduled = null);
-                  }
-                },
               ),
-              if (scheduled != null)
-                TextButton(
-                  onPressed: chooseTime,
-                  child: Text(
-                    '${MaterialLocalizations.of(context)
-                            .formatMediumDate(scheduled!)} · ${TimeOfDay.fromDateTime(scheduled!).format(context)}',
-                  ),
-                ),
-              const SizedBox(height: 16),
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: 'Course code (optional)',
-                ),
-                onChanged: (v) => course = v,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: 'Professor (optional)',
-                ),
-                onChanged: (v) => professor = v,
-              ),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('STAR session'),
-                value: star,
-                onChanged: (v) => setState(() => star = v ?? false),
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () => next(selected),
-                child: const Text('Choose mentor'),
-              ),
-            ],
+            ),
           );
         },
       ),

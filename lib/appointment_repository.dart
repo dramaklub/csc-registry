@@ -16,16 +16,17 @@ class AppointmentRepository {
     return names;
   }
 
-  Future<List<EligibleMentor>> loadEligibleMentors(String topic) async {
-    final rows = await client.rpc<List<dynamic>>(
-      'eligible_mentors',
-      params: {'topic_name': topic},
-    );
-    return rows
-        .cast<Map<String, dynamic>>()
-        .map(EligibleMentor.fromJson)
-        .toList();
+  Future<List<EligibleMentor>> loadMentorDirectory() async {
+    final rows = await client
+        .from('users')
+        .select(
+          'id,first_name,last_name,bio,course,year_level,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
+        )
+        .eq('role', 'mentor');
+    return rows.map(EligibleMentor.fromJson).toList();
   }
+
+  Future<String> unready(String id) => act('unready', {'appointment_id': id});
 
   /// Missing rooms and rooms hidden by row-level security both return null.
   Future<AppointmentDetail?> loadDetail(String appointmentId) async {
