@@ -1,3 +1,7 @@
+import 'participant_profile_page.dart';
+
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../appointment_feed.dart';
@@ -21,9 +25,17 @@ class MentorRequestPage extends StatefulWidget {
 }
 
 class _MentorRequestPageState extends State<MentorRequestPage> {
-  late Future<AppointmentDetail?> detail = widget.repository.loadDetail(
+  final refresh = StreamController<void>.broadcast();
+  late final detail = widget.repository.watchDetail(
     widget.item.id,
+    refresh: refresh.stream,
   );
+  @override
+  void dispose() {
+    refresh.close();
+    super.dispose();
+  }
+
   bool busy = false;
   Future<void> claim() async {
     if (busy) return;
@@ -42,7 +54,7 @@ class _MentorRequestPageState extends State<MentorRequestPage> {
       if (mounted) {
         setState(() {
           busy = false;
-          detail = widget.repository.loadDetail(widget.item.id);
+          refresh.add(null);
         });
         showClinicToast(
           context,
@@ -59,8 +71,8 @@ class _MentorRequestPageState extends State<MentorRequestPage> {
       backgroundColor: const Color(0xFFFAF9F6),
       appBar: AppBar(centerTitle: true, title: const Text('Request details')),
       body: SafeArea(
-        child: FutureBuilder<AppointmentDetail?>(
-          future: detail,
+        child: StreamBuilder<AppointmentDetail?>(
+          stream: detail,
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) {
               return const Center(child: ClinicLoader());
@@ -68,9 +80,7 @@ class _MentorRequestPageState extends State<MentorRequestPage> {
             if (snap.hasError) {
               return Center(
                 child: TextButton(
-                  onPressed: () => setState(
-                    () => detail = widget.repository.loadDetail(widget.item.id),
-                  ),
+                  onPressed: () => refresh.add(null),
                   child: const Text('Unable to load request · Retry'),
                 ),
               );
@@ -109,10 +119,14 @@ class _MentorRequestPageState extends State<MentorRequestPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (room.isStar == true)
-                        const Chip(
-                          label: Text('STAR'),
-                          backgroundColor: Color(0xFFF8D664),
-                          side: BorderSide.none,
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: Chip(
+                            avatar: Icon(Icons.star, size: 16),
+                            label: Text('STAR'),
+                            backgroundColor: Color(0xFFF8D664),
+                            side: BorderSide.none,
+                          ),
                         ),
                       Text(
                         room.customTopic ?? room.topic,
@@ -120,14 +134,22 @@ class _MentorRequestPageState extends State<MentorRequestPage> {
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 12),
-                      if (room.menteeName.trim().isNotEmpty)
-                        Text(
-                          room.menteeName,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                      TextButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ParticipantProfilePage(
+                              room.menteeId,
+                              mentor: false,
+                            ),
                           ),
                         ),
+                        child: Text(
+                          room.menteeName.trim().isEmpty
+                              ? 'Mentee'
+                              : room.menteeName,
+                        ),
+                      ),
                       Text(clinicTime(context, room.scheduledAt)),
                       const SizedBox(height: 24),
                       for (final row in {

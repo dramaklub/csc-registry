@@ -1,8 +1,8 @@
 # Backend and authentication foundation
 
-For a fresh Supabase project, apply `clinic_foundation.sql`, `appointment_qr.sql`,
-`appointment_feed.sql`, `request_reads.sql`, `session_history.sql`, and `profile_setup.sql` in order.
-Then run the five `verify_*.sql` transaction scripts.
+For a fresh Supabase project, apply `clinic_foundation.sql`,
+`appointment_feed.sql`, `request_reads.sql`, `session_history.sql`, `profile_setup.sql`, `appointment_updates.sql`, and `profile_links_feedback.sql` in order.
+Then run the `verify_*.sql` transaction scripts.
 
 Project: CCE Skills Clinic
 Project reference: dpbfgyhsshoosaolniqb
@@ -20,11 +20,7 @@ Dashboard: https://supabase.com/dashboard/project/dpbfgyhsshoosaolniqb
 - STAR flags are kept in a mentor-readable table; mentees can request STAR during creation.
 - Private student ID/contact fields are owner-only.
 - The topic catalog starts with the four topics shown in the prototype plus Other.
-- The primary mentor can issue a five-minute QR token for an accepted appointment.
-  Encode the returned token as the QR contents. The mentee submits the scanned token
-  alongside the appointment ID from their open session room. A valid scan marks the
-  mentee ready and returns the current status. Manual Ready remains available.
-  See `appointment_qr.sql` and its rollback test `verify_appointment_qr.sql`.
+- Both participants mark themselves ready in the session room.
 
 ## Mentor onboarding
 Signed-in users can select Mentor directly. An existing Mentee account cannot switch roles through the app.

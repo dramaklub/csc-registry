@@ -33,7 +33,7 @@ class _MentorLobbyState extends State<MentorLobby> {
   bool requested = false;
   int tab = 0;
   Future<void> open(AppointmentSummary item) async {
-    await Navigator.push<bool>(
+    await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) => item.status == AppointmentStatus.completed
@@ -64,9 +64,14 @@ class _MentorLobbyState extends State<MentorLobby> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (item.isStar == true)
-              const Text(
-                'STAR',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              const Align(
+                alignment: Alignment.centerRight,
+                child: Chip(
+                  avatar: Icon(Icons.star, size: 16),
+                  label: Text('STAR'),
+                  backgroundColor: Color(0xFFF8D664),
+                  side: BorderSide.none,
+                ),
               ),
             Text(
               item.topic,
@@ -76,9 +81,22 @@ class _MentorLobbyState extends State<MentorLobby> {
         ),
         subtitle: Text(
           [
+            if (item.status == AppointmentStatus.completed)
+              item.feedbackSubmitted
+                  ? 'Feedback received'
+                  : 'Awaiting feedback',
+            if (item.status == AppointmentStatus.cancelled) 'Cancelled',
             if (item.menteeName.trim().isNotEmpty) item.menteeName.trim(),
-            clinicTime(context, item.scheduledAt),
+            clinicTime(
+              context,
+              item.section == AppointmentSection.history
+                  ? (item.scheduledAt ?? item.createdAt)
+                  : item.scheduledAt,
+            ),
           ].join(' · '),
+          style: item.status == AppointmentStatus.cancelled
+              ? const TextStyle(color: Color(0xFF812D40))
+              : null,
         ),
         trailing: const Icon(Icons.chevron_right),
       ),
@@ -130,93 +148,111 @@ class _MentorLobbyState extends State<MentorLobby> {
                           (!requested && i.section == AppointmentSection.open),
               )
               .toList();
+          if (tab == 1) items.sort(compareHistory);
           final active = data.section(AppointmentSection.active);
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Row(
-                children: [
-                  SvgPicture.asset(
-                    'assets/mentee_home/brand.svg',
-                    height: 36,
-                    width: 36,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      widget.name.trim().isEmpty ? 'Mentor' : widget.name,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
+          return RefreshIndicator(
+            onRefresh: () async {
+              final result = widget.repository.loadFeed();
+              setState(
+                () => feed = () async* {
+                  yield await result;
+                  yield* widget.repository.watchFeed();
+                }(),
+              );
+              try {
+                await result;
+              } catch (_) {
+                /* StreamBuilder exposes retry. */
+              }
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(20),
+              children: [
+                Row(
+                  children: [
+                    SvgPicture.asset(
+                      'assets/mentee_home/brand.svg',
+                      height: 36,
+                      width: 36,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        widget.name.trim().isEmpty ? 'Mentor' : widget.name,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                RequestSummaryHeader(
+                  tab == 1 ? 'History' : 'Eligible\nRequests',
+                  items.length,
+                ),
+                if (tab == 0) ...[
+                  const SizedBox(height: 12),
+                  Material(
+                    color: const Color(0xFFEEE7F5),
+                    borderRadius: BorderRadius.circular(28),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Row(
+                        children: [
+                          for (final mine in [false, true])
+                            Expanded(
+                              child: Semantics(
+                                selected: requested == mine,
+                                child: TextButton(
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(0, 44),
+                                    backgroundColor: requested == mine
+                                        ? const Color(0xFF5B3F91)
+                                        : Colors.transparent,
+                                    foregroundColor: requested == mine
+                                        ? Colors.white
+                                        : const Color(0xFF574961),
+                                  ),
+                                  onPressed: () =>
+                                      setState(() => requested = mine),
+                                  child: Text(
+                                    mine ? 'Requested you' : 'All requests',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 28),
-              RequestSummaryHeader(
-                tab == 1 ? 'History' : 'Eligible\nRequests',
-                items.length,
-              ),
-              if (tab == 0) ...[
-                const SizedBox(height: 12),
-                Material(
-                  color: const Color(0xFFEEE7F5),
-                  borderRadius: BorderRadius.circular(28),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Row(
-                      children: [
-                        for (final mine in [false, true])
-                          Expanded(
-                            child: Semantics(
-                              selected: requested == mine,
-                              child: TextButton(
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(0, 44),
-                                  backgroundColor: requested == mine
-                                      ? const Color(0xFF5B3F91)
-                                      : Colors.transparent,
-                                  foregroundColor: requested == mine
-                                      ? Colors.white
-                                      : const Color(0xFF574961),
-                                ),
-                                onPressed: () =>
-                                    setState(() => requested = mine),
-                                child: Text(
-                                  mine ? 'Requested you' : 'All requests',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                const SizedBox(height: 16),
+                if (items.isEmpty)
+                  Text(
+                    tab == 1
+                        ? 'No past sessions.'
+                        : 'No eligible requests right now.',
+                  ),
+                ...items.map(card),
+                if (tab == 0) ...[
+                  const Divider(height: 32, color: Color(0xFFE7E1EA)),
+                  Text(
+                    'Active rooms',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  if (active.isEmpty) const Text('No active rooms.'),
+                  ...active.map(card),
+                ],
               ],
-              const SizedBox(height: 16),
-              if (items.isEmpty)
-                Text(
-                  tab == 1
-                      ? 'No past sessions.'
-                      : 'No eligible requests right now.',
-                ),
-              ...items.map(card),
-              if (tab == 0) ...[
-                const Divider(height: 32, color: Color(0xFFE7E1EA)),
-                Text(
-                  'Active rooms',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (active.isEmpty) const Text('No active rooms.'),
-                ...active.map(card),
-              ],
-            ],
+            ),
           );
         },
       ),

@@ -15,6 +15,16 @@ class MentorWindow {
       local.hour * 60 + local.minute < end;
 }
 
+Uri? publicProfileLink(String value) {
+  final uri = Uri.tryParse(value.trim());
+  return uri != null &&
+          uri.scheme == 'https' &&
+          uri.host.isNotEmpty &&
+          uri.userInfo.isEmpty
+      ? uri
+      : null;
+}
+
 class EligibleMentor {
   EligibleMentor.fromJson(Map<String, dynamic> row)
     : id = row['id'],
@@ -23,6 +33,7 @@ class EligibleMentor {
           .map((s) => s.trim())
           .where((s) => s.isNotEmpty)
           .join(' '),
+      socialUrl = row['social_url'] ?? '',
       bio = row['bio'] ?? '',
       course = row['course'] ?? '',
       year = row['year_level'],
@@ -33,7 +44,7 @@ class EligibleMentor {
               .map(MentorWindow.fromJson)
               .toList()
             ..sort((a, b) => a.start.compareTo(b.start));
-  final String id, name, bio, course;
+  final String id, name, bio, course, socialUrl;
   final int? year;
   final List<String> specialties;
   final List<MentorWindow> windows;

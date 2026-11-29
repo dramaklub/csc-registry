@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../appointment_repository.dart';
@@ -15,15 +17,22 @@ class SessionHistoryPage extends StatefulWidget {
 }
 
 class _SessionHistoryPageState extends State<SessionHistoryPage> {
-  late Future<SessionHistory?> history = widget.repository.loadSessionHistory(
+  final refresh = StreamController<void>.broadcast();
+  late final history = widget.repository.watchHistory(
     widget.id,
+    refresh.stream,
   );
+  @override
+  void dispose() {
+    refresh.close();
+    super.dispose();
+  }
+
   final form = GlobalKey<FormState>();
   int? rating;
   String comment = '';
   bool saving = false;
-  void reload() =>
-      setState(() => history = widget.repository.loadSessionHistory(widget.id));
+  void reload() => refresh.add(null);
   Future<void> submit() async {
     if (saving || !form.currentState!.validate()) return;
     setState(() => saving = true);
@@ -74,8 +83,8 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
         ],
       ),
       body: SafeArea(
-        child: FutureBuilder<SessionHistory?>(
-          future: history,
+        child: StreamBuilder<SessionHistory?>(
+          stream: history,
           builder: (context, s) {
             if (s.connectionState == ConnectionState.waiting) {
               return const Center(child: ClinicLoader());

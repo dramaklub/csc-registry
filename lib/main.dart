@@ -84,7 +84,7 @@ class _AuthGateState extends State<_AuthGate> {
           if (!mounted) return;
           showClinicToast(
             context,
-            'Could not verify your session. For password recovery, request a fresh link and open it on this phone.',
+            'Could not verify your sign-in. Check your connection and try again.',
           );
         });
         WidgetsBinding.instance.ensureVisualUpdate();

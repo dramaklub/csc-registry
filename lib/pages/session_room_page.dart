@@ -1,5 +1,8 @@
-import 'mentor_qr_page.dart';
-import 'scan_session_page.dart';
+import 'dart:async';
+
+import 'request_sent_page.dart';
+import 'participant_profile_page.dart';
+
 import 'session_history_page.dart';
 import 'complete_session_page.dart';
 
@@ -20,15 +23,17 @@ class SessionRoomPage extends StatefulWidget {
 }
 
 class _SessionRoomPageState extends State<SessionRoomPage> {
-  Stream<AppointmentDetail?> watch() async* {
-    yield await widget.repository.loadDetail(widget.id);
-    yield* Stream.periodic(
-      const Duration(seconds: 4),
-      (_) => widget.id,
-    ).asyncMap(widget.repository.loadDetail);
+  final refresh = StreamController<void>.broadcast();
+  late final room = widget.repository.watchDetail(
+    widget.id,
+    refresh: refresh.stream,
+  );
+  @override
+  void dispose() {
+    refresh.close();
+    super.dispose();
   }
 
-  late Stream<AppointmentDetail?> room = watch();
   bool busy = false;
   Future<void> ready(bool undo) async {
     if (busy) return;
@@ -50,7 +55,7 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
       if (mounted) {
         setState(() {
           busy = false;
-          room = watch();
+          refresh.add(null);
         });
       }
     }
@@ -66,7 +71,7 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
           if (snapshot.hasError) {
             return Center(
               child: TextButton(
-                onPressed: () => setState(() => room = watch()),
+                onPressed: () => refresh.add(null),
                 child: const Text('Unable to load room · Retry'),
               ),
             );
@@ -82,6 +87,17 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
           }
           final primary = r.mentors.where((m) => m.isPrimary).firstOrNull;
           final viewer = widget.repository.client.auth.currentUser?.id;
+          if (r.status == AppointmentStatus.pending && viewer == r.menteeId) {
+            return RequestSentPage(
+              embedded: true,
+              topic: r.customTopic ?? r.topic,
+              target: r.targetMentorId == null
+                  ? 'Open to any mentor'
+                  : 'Selected mentor',
+              scheduled: r.scheduledAt?.toLocal(),
+              cancel: () => widget.repository.cancel(r.id),
+            );
+          }
           final undo =
               r.status == AppointmentStatus.accepted &&
               ((viewer == r.menteeId && r.menteeReady) ||
@@ -104,16 +120,31 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                 (
                   r.menteeName.trim().isEmpty ? 'Mentee' : r.menteeName,
                   r.menteeReady,
+                  r.menteeId,
+                  false,
                 ),
                 (
                   (primary?.name.trim().isEmpty ?? true)
                       ? 'Mentor'
                       : primary!.name,
                   r.mentorReady,
+                  primary?.id,
+                  true,
                 ),
               ])
                 ListTile(
                   title: Text(entry.$1),
+                  onTap: entry.$3 == null
+                      ? null
+                      : () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ParticipantProfilePage(
+                              entry.$3!,
+                              mentor: entry.$4,
+                            ),
+                          ),
+                        ),
                   trailing: Text(entry.$2 ? 'Ready' : 'Not ready'),
                 ),
               const Divider(),
@@ -127,6 +158,7 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
               if (r.canFinalize)
                 FilledButton(
                   onPressed: () async {
+                    final repository = widget.repository;
                     final finished = await Navigator.push<bool>(
                       context,
                       MaterialPageRoute(
@@ -139,7 +171,7 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                         context,
                         MaterialPageRoute(
                           builder: (_) => SessionHistoryPage(
-                            widget.repository,
+                            repository,
                             r.id,
                             r.customTopic ?? r.topic,
                           ),
@@ -162,44 +194,6 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                     ),
                   ),
                   child: const Text('View session history'),
-                ),
-              if (r.status == AppointmentStatus.accepted &&
-                  primary != null &&
-                  primary.id == viewer)
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MentorQrPage(widget.repository, r.id),
-                    ),
-                  ),
-                  icon: const Icon(Icons.qr_code),
-                  label: const Text('Show check-in code'),
-                ),
-              if (r.status == AppointmentStatus.accepted &&
-                  r.menteeId == viewer &&
-                  !r.menteeReady)
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final status = await Navigator.push<String>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ScanSessionPage(widget.repository, r.id),
-                      ),
-                    );
-                    if (!context.mounted || status == null) return;
-                    showClinicToast(
-                      context,
-                      status == 'in_progress'
-                          ? 'Session started.'
-                          : 'Checked in. Waiting for the mentor.',
-                      kind: ToastKind.success,
-                    );
-                    setState(() => room = watch());
-                  },
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Scan mentor code'),
                 ),
               if (r.canReady || undo) ...[
                 const SizedBox(height: 16),

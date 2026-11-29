@@ -7,6 +7,7 @@ language sql stable security invoker set search_path = '' as $$
       coalesce(a.custom_topic, a.topic) as topic,
       trim(concat_ws(' ', student.first_name, student.last_name)) as mentee_name,
       case when lead.id is not null then trim(concat_ws(' ', lead.first_name, lead.last_name)) end as mentor_name,
+      exists(select 1 from public.mentee_feedback feedback where feedback.appointment_id=a.id) as feedback_submitted,
       a.mentee_ready, a.mentor_ready, logs.notes, flags.is_star,
       case when a.status in ('completed','cancelled') then 'history'
            when a.status <> 'pending' then 'active'

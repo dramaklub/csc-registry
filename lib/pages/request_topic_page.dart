@@ -5,8 +5,16 @@ import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
 import 'choose_mentor_page.dart';
 
+class RequestDraft {
+  String? topic, mentorId;
+  String custom = '', course = '', professor = '';
+  DateTime? scheduled;
+  bool star = false;
+}
+
 class RequestTopicPage extends StatefulWidget {
-  const RequestTopicPage(this.repository, {super.key});
+  const RequestTopicPage(this.repository, this.draft, {super.key});
+  final RequestDraft draft;
   final AppointmentRepository repository;
   @override
   State<RequestTopicPage> createState() => _RequestTopicPageState();
@@ -14,23 +22,21 @@ class RequestTopicPage extends StatefulWidget {
 
 class _RequestTopicPageState extends State<RequestTopicPage> {
   late Future<List<String>> topics = widget.repository.loadTopics();
-  String? topic;
-  String custom = '', course = '', professor = '';
-  DateTime? scheduled;
-  bool star = false;
-
+  RequestDraft get draft => widget.draft;
   Future<void> chooseTime() async {
     final now = DateTime.now();
     final date = await showDatePicker(
       context: context,
-      initialDate: scheduled ?? now,
+      initialDate: draft.scheduled != null && draft.scheduled!.isAfter(now)
+          ? draft.scheduled
+          : now,
       firstDate: DateUtils.dateOnly(now),
       lastDate: DateTime(now.year + 2),
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(scheduled ?? now),
+      initialTime: TimeOfDay.fromDateTime(draft.scheduled ?? now),
     );
     if (time == null || !mounted) return;
     final value = DateTime(
@@ -44,15 +50,15 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
       showClinicToast(context, 'Choose a future time.');
       return;
     }
-    setState(() => scheduled = value);
+    setState(() => draft.scheduled = value);
   }
 
   Future<void> next(String selected) async {
-    if (selected == 'Other' && custom.trim().isEmpty) {
+    if (selected == 'Other' && draft.custom.trim().isEmpty) {
       showClinicToast(context, 'Describe the topic you need help with.');
       return;
     }
-    if (scheduled?.isBefore(DateTime.now()) == true) {
+    if (draft.scheduled?.isBefore(DateTime.now()) == true) {
       showClinicToast(context, 'Choose a future time.');
       return;
     }
@@ -61,17 +67,19 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
       MaterialPageRoute(
         builder: (_) => ChooseMentorPage(
           repository: widget.repository,
+          initialMentor: draft.mentorId,
+          onMentorChanged: (id) => draft.mentorId = id,
           topic: selected,
-          displayTopic: selected == 'Other' ? custom.trim() : selected,
-          scheduled: scheduled,
+          displayTopic: selected == 'Other' ? draft.custom.trim() : selected,
+          scheduled: draft.scheduled,
           send: (mentor) => widget.repository.create(
             topic: selected,
-            customTopic: selected == 'Other' ? custom.trim() : null,
+            customTopic: selected == 'Other' ? draft.custom.trim() : null,
             targetMentorId: mentor,
-            scheduledAt: scheduled,
-            courseCode: course.trim(),
-            professorName: professor.trim(),
-            isStar: star,
+            scheduledAt: draft.scheduled,
+            courseCode: draft.course.trim(),
+            professorName: draft.professor.trim(),
+            isStar: draft.star,
           ),
         ),
       ),
@@ -148,21 +156,23 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
               ),
             );
           }
-          final selected = topic ?? names.first;
+          final selected = draft.topic ?? names.first;
           final courseField = labeled(
             'Course code (optional)',
-            TextField(
+            TextFormField(
+              initialValue: draft.course,
               key: const ValueKey('course'),
               decoration: decoration('e.g. IT 101'),
-              onChanged: (v) => course = v,
+              onChanged: (v) => draft.course = v,
             ),
           );
           final professorField = labeled(
             'Professor (optional)',
-            TextField(
+            TextFormField(
+              initialValue: draft.professor,
               key: const ValueKey('professor'),
               decoration: decoration('Professor’s name'),
-              onChanged: (v) => professor = v,
+              onChanged: (v) => draft.professor = v,
             ),
           );
           return Center(
@@ -214,7 +224,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                                   ),
                                 ),
                             ],
-                            onChanged: (v) => setState(() => topic = v),
+                            onChanged: (v) => setState(() => draft.topic = v),
                           ),
                         ),
                         if (selected == 'Other') ...[
@@ -222,9 +232,9 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                           labeled(
                             'Describe your topic',
                             TextFormField(
-                              initialValue: custom,
+                              initialValue: draft.custom,
                               decoration: decoration('e.g. Git branching'),
-                              onChanged: (v) => custom = v,
+                              onChanged: (v) => draft.custom = v,
                             ),
                           ),
                         ],
@@ -235,19 +245,19 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                             children: [
                               timeOption(
                                 'ASAP',
-                                scheduled == null,
-                                () => setState(() => scheduled = null),
+                                draft.scheduled == null,
+                                () => setState(() => draft.scheduled = null),
                               ),
                               const SizedBox(width: 10),
                               timeOption(
                                 'Schedule',
-                                scheduled != null,
+                                draft.scheduled != null,
                                 chooseTime,
                               ),
                             ],
                           ),
                         ),
-                        if (scheduled != null) ...[
+                        if (draft.scheduled != null) ...[
                           const SizedBox(height: 12),
                           labeled(
                             'Date and time',
@@ -258,7 +268,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                               ),
                               onPressed: chooseTime,
                               child: Text(
-                                '${MaterialLocalizations.of(context).formatMediumDate(scheduled!)} · ${TimeOfDay.fromDateTime(scheduled!).format(context)}',
+                                '${MaterialLocalizations.of(context).formatMediumDate(draft.scheduled!)} · ${TimeOfDay.fromDateTime(draft.scheduled!).format(context)}',
                               ),
                             ),
                           ),
@@ -274,7 +284,9 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                         ),
                         const SizedBox(height: 16),
                         Material(
-                          color: star ? selectedFill : const Color(0xFFEEE7F5),
+                          color: draft.star
+                              ? selectedFill
+                              : const Color(0xFFEEE7F5),
                           borderRadius: BorderRadius.circular(16),
                           child: CheckboxListTile(
                             shape: RoundedRectangleBorder(
@@ -282,8 +294,9 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                             ),
                             controlAffinity: ListTileControlAffinity.leading,
                             title: const Text('STAR session'),
-                            value: star,
-                            onChanged: (v) => setState(() => star = v ?? false),
+                            value: draft.star,
+                            onChanged: (v) =>
+                                setState(() => draft.star = v ?? false),
                           ),
                         ),
                       ],

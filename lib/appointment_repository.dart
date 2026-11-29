@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'appointment_feed.dart';
@@ -20,7 +22,7 @@ class AppointmentRepository {
     final rows = await client
         .from('users')
         .select(
-          'id,first_name,last_name,bio,course,year_level,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
+          'id,first_name,last_name,bio,course,year_level,social_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
         )
         .eq('role', 'mentor');
     return rows.map(EligibleMentor.fromJson).toList();
@@ -49,20 +51,97 @@ class AppointmentRepository {
     return row == null ? null : SessionHistory.fromJson(row);
   }
 
-  /// Fetch immediately, then refresh the entire role-scoped list while subscribed.
-  /// A refetch also removes requests that have become invisible to this user.
+  Stream<SessionHistory?> watchHistory(String id, Stream<void> refresh) =>
+      _watch(
+        () => loadSessionHistory(id),
+        const Duration(seconds: 5),
+        refresh: refresh,
+      );
+
+  static int _observerId = 0;
+
   Stream<AppointmentFeed> watchFeed({
     Duration interval = const Duration(seconds: 5),
+  }) => _watch(loadFeed, interval);
+
+  Stream<AppointmentDetail?> watchDetail(String id, {Stream<void>? refresh}) =>
+      _watch(
+        () => loadDetail(id),
+        const Duration(seconds: 5),
+        refresh: refresh,
+      );
+
+  // Signals carry no room data. Always refetch through the role-scoped RPC.
+  Stream<T> _watch<T>(
+    Future<T> Function() read,
+    Duration interval, {
+    Stream<void>? refresh,
   }) {
     if (interval <= Duration.zero) {
       throw ArgumentError.value(interval, 'interval');
     }
-    Stream<void> ticks() async* {
-      yield null;
-      yield* Stream<void>.periodic(interval, (_) {});
+    late StreamController<T> output;
+    Timer? fallback;
+    RealtimeChannel? channel;
+    StreamSubscription<void>? local;
+    bool stopped = false, loading = false, queued = false, hasSnapshot = false;
+    Future<void> reload() async {
+      if (stopped) return;
+      if (loading) {
+        queued = true;
+        return;
+      }
+      loading = true;
+      do {
+        queued = false;
+        try {
+          final snapshot = await read();
+          if (!stopped) {
+            output.add(snapshot);
+            hasSnapshot = true;
+          }
+        } catch (error, stack) {
+          if (!stopped && !hasSnapshot) output.addError(error, stack);
+        }
+      } while (queued && !stopped);
+      loading = false;
     }
 
-    return ticks().asyncMap((_) => loadFeed());
+    output = StreamController<T>(
+      onListen: () {
+        final user = client.auth.currentUser;
+        if (user != null) {
+          final observer = _observerId++;
+          channel = client.channel('appointment-updates-$observer');
+          channel!
+              .onPostgresChanges(
+                event: PostgresChangeEvent.all,
+                schema: 'public',
+                table: 'appointment_updates',
+                filter: PostgresChangeFilter(
+                  type: PostgresChangeFilterType.eq,
+                  column: 'user_id',
+                  value: user.id,
+                ),
+                callback: (_) => reload(),
+              )
+              .subscribe((status, error) {
+                if (status == RealtimeSubscribeStatus.subscribed) reload();
+              });
+        }
+        local = refresh?.listen((_) => reload());
+        fallback = Timer.periodic(interval, (_) => reload());
+        reload();
+      },
+      onCancel: () async {
+        stopped = true;
+        fallback?.cancel();
+        await local?.cancel();
+        final subscribed = channel;
+        if (subscribed != null) await client.removeChannel(subscribed);
+      },
+    );
+    return output.stream;
   }
 
   Stream<List<Map<String, dynamic>>> watchAppointments() => client
@@ -104,24 +183,6 @@ class AppointmentRepository {
   Future<String> join(String id) => act('join', {'appointment_id': id});
   Future<String> ready(String id) => act('ready', {'appointment_id': id});
 
-  Future<({String token, DateTime expiresAt})> issueQr(
-    String appointmentId,
-  ) async {
-    final code = await client.rpc<Map<String, dynamic>>(
-      'issue_appointment_qr',
-      params: {'room_id': appointmentId},
-    );
-    return (
-      token: code['token'] as String,
-      expiresAt: DateTime.parse(code['expires_at'] as String),
-    );
-  }
-
-  Future<String> scanQr(String appointmentId, String token) async =>
-      await client.rpc<String>(
-        'scan_appointment_qr',
-        params: {'room_id': appointmentId, 'qr_token': token},
-      );
   Future<String> cancel(String id) => act('cancel', {'appointment_id': id});
   Future<String> retarget(String id, String? mentorId) =>
       act('retarget', {'appointment_id': id, 'target_mentor_id': mentorId});

@@ -1,3 +1,7 @@
+import 'package:url_launcher/url_launcher.dart';
+
+import 'clinic_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import '../appointment_detail.dart';
@@ -102,6 +106,29 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                   line,
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Color(0xFF55505D)),
+                ),
+              ),
+            if (publicProfileLink(p.socialUrl) case final link?)
+              Center(
+                child: TextButton.icon(
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: Text(link.host),
+                  onPressed: () async {
+                    try {
+                      if (await launchUrl(
+                        link,
+                        mode: LaunchMode.externalApplication,
+                      )) {
+                        return;
+                      }
+                    } catch (_) {}
+                    if (context.mounted) {
+                      showClinicToast(
+                        context,
+                        'Could not open the profile link.',
+                      );
+                    }
+                  },
                 ),
               ),
             if (widget.edit != null)

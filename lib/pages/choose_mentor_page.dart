@@ -12,11 +12,15 @@ class ChooseMentorPage extends StatefulWidget {
   const ChooseMentorPage({
     super.key,
     required this.repository,
+    required this.onMentorChanged,
+    this.initialMentor,
     required this.topic,
     required this.displayTopic,
     required this.send,
     required this.scheduled,
   });
+  final String? initialMentor;
+  final ValueChanged<String?> onMentorChanged;
   final AppointmentRepository repository;
   final String topic, displayTopic;
   final DateTime? scheduled;
@@ -28,7 +32,12 @@ class ChooseMentorPage extends StatefulWidget {
 class _ChooseMentorPageState extends State<ChooseMentorPage> {
   late Future<List<EligibleMentor>> mentors = widget.repository
       .loadMentorDirectory();
-  String? selected;
+  late String? selected = widget.initialMentor;
+  void selectMentor(String? id) {
+    setState(() => selected = id);
+    widget.onMentorChanged(id);
+  }
+
   bool busy = false;
 
   Future<void> submit(String target) async {
@@ -153,7 +162,7 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                             ),
                             onTap: () async {
                               if (option.id == null) {
-                                setState(() => selected = null);
+                                selectMentor(null);
                                 return;
                               }
                               final mentor = available.firstWhere(
@@ -167,16 +176,20 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                                 builder: (_) => MentorPreview(mentor, local),
                               );
                               if (mounted && chosen == true) {
-                                setState(() => selected = mentor.id);
+                                selectMentor(mentor.id);
                               }
                             },
                           ),
                         ),
                       const SizedBox(height: 24),
                       FilledButton(
-                        onPressed: () => submit(
-                          options.firstWhere((o) => o.id == selected).label,
-                        ),
+                        onPressed: !options.any((o) => o.id == selected)
+                            ? null
+                            : () => submit(
+                                options
+                                    .firstWhere((o) => o.id == selected)
+                                    .label,
+                              ),
                         child: const Text('Send request'),
                       ),
                     ],

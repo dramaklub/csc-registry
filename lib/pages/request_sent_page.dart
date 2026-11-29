@@ -5,11 +5,13 @@ import '../widgets/clinic_feedback.dart';
 class RequestSentPage extends StatefulWidget {
   const RequestSentPage({
     super.key,
+    this.embedded = false,
     required this.topic,
     required this.target,
     required this.scheduled,
     required this.cancel,
   });
+  final bool embedded;
   final String topic, target;
   final DateTime? scheduled;
   final Future<String> Function() cancel;
@@ -21,6 +23,24 @@ class _RequestSentPageState extends State<RequestSentPage> {
   bool busy = false;
   Future<void> cancel() async {
     if (busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Cancel this request?'),
+        content: Text(widget.topic),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Keep request'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Cancel request'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
     setState(() => busy = true);
     try {
       await widget.cancel();
@@ -43,7 +63,9 @@ class _RequestSentPageState extends State<RequestSentPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Request sent'), centerTitle: true),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const Text('Request sent'), centerTitle: true),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),

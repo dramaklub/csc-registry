@@ -8,7 +8,8 @@ AppointmentStatus parseAppointmentStatus(String value) => value == 'in_progress'
 
 class AppointmentSummary {
   AppointmentSummary.fromJson(Map<String, dynamic> row)
-    : id = row['id'] as String,
+    : feedbackSubmitted = row['feedback_submitted'] == true,
+      id = row['id'] as String,
       topic = row['topic'] as String,
       menteeName = row['mentee_name'] as String,
       mentorName = row['mentor_name'] as String?,
@@ -21,6 +22,7 @@ class AppointmentSummary {
       notes = row['notes'] as String?,
       isStar = row['is_star'] as bool?;
 
+  final bool feedbackSubmitted;
   final String id, topic, menteeName;
   final String? mentorName, notes;
   final DateTime createdAt;
@@ -41,4 +43,11 @@ class AppointmentFeed {
 
   Iterable<AppointmentSummary> section(AppointmentSection section) =>
       items.where((item) => item.section == section);
+}
+
+int compareHistory(AppointmentSummary a, AppointmentSummary b) {
+  final order = (a.scheduledAt ?? a.createdAt).compareTo(
+    b.scheduledAt ?? b.createdAt,
+  );
+  return order == 0 ? a.id.compareTo(b.id) : order;
 }

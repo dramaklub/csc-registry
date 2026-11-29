@@ -170,7 +170,10 @@ class _MenteeHomeState extends State<MenteeHome> {
                       const SizedBox(height: 12),
                     ],
                     if (history.isEmpty) const Text('No past sessions yet.'),
-                    for (final item in historyOnly ? history : history.take(3))
+                    for (final item
+                        in historyOnly
+                            ? (history.toList()..sort(compareHistory))
+                            : history.take(3))
                       _HistoryRow(
                         item: item,
                         onTap:
@@ -213,7 +216,7 @@ class _RequestCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: pending ? const Color(0xFFF5EFCF) : _lavender,
+        color: pending ? const Color(0xFFF0EDF4) : _lavender,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
@@ -227,7 +230,7 @@ class _RequestCard extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: pending
-                      ? const Color(0xFFF4D35E)
+                      ? const Color(0xFFDFD4EC)
                       : const Color(0xFFE4D8F1),
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -270,10 +273,12 @@ class _RequestCard extends StatelessWidget {
                 ? 'Waiting for a mentor'
                 : 'Mentor assigned',
           ),
-          if (!pending && openRoom != null)
+          if (openRoom != null)
             TextButton(
               onPressed: () => openRoom!(item.id),
-              child: const Text('Open session room'),
+              child: Text(
+                pending ? 'View pending request' : 'Open session room',
+              ),
             ),
         ],
       ),
@@ -287,6 +292,7 @@ class _HistoryRow extends StatelessWidget {
   final AppointmentSummary item;
   @override
   Widget build(BuildContext context) {
+    final cancelled = item.status == AppointmentStatus.cancelled;
     final date = item.scheduledAt ?? item.createdAt;
     return ListTile(
       onTap: onTap,
@@ -295,14 +301,14 @@ class _HistoryRow extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: _lavender,
+          color: cancelled ? const Color(0xFFFBE5E7) : _lavender,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
           '${date.toLocal().day}',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
-            color: _purple,
+            color: cancelled ? const Color(0xFF812D40) : _purple,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -317,6 +323,7 @@ class _HistoryRow extends StatelessWidget {
           if (item.mentorName?.isNotEmpty == true) item.mentorName!,
           _date(context, date),
         ].join(' · '),
+        style: cancelled ? const TextStyle(color: Color(0xFF812D40)) : null,
       ),
     );
   }

@@ -14,7 +14,8 @@ class MyProfilePage extends StatefulWidget {
     required this.onSaved,
   });
   final String role;
-  final VoidCallback signOut, onSaved;
+  final VoidCallback signOut;
+  final ValueChanged<EligibleMentor> onSaved;
   @override
   State<MyProfilePage> createState() => _MyProfilePageState();
 }
@@ -25,7 +26,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
     final row = await db
         .from('users')
         .select(
-          'id,first_name,last_name,bio,course,year_level,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
+          'id,first_name,last_name,bio,course,year_level,social_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
         )
         .eq('id', user.id)
         .single();
@@ -37,15 +38,15 @@ class _MyProfilePageState extends State<MyProfilePage> {
 
   late Future<EligibleMentor> person = load();
   Future<void> edit([int? day]) async {
-    final saved = await Navigator.push<bool>(
+    final saved = await Navigator.push<EligibleMentor>(
       context,
       MaterialPageRoute(
         builder: (_) => ClinicProfilePage(widget.role, addDay: day),
       ),
     );
-    if (saved == true && mounted) {
-      widget.onSaved();
-      setState(() => person = load());
+    if (saved != null && mounted) {
+      widget.onSaved(saved);
+      setState(() => person = Future.value(saved));
     }
   }
 

@@ -21,6 +21,8 @@ class AccountHome extends StatefulWidget {
 
 class _AccountHomeState extends State<AccountHome> {
   late Future<Map<String, dynamic>> profile;
+  RequestDraft draft = RequestDraft();
+  String? updatedName;
   bool signingOut = false;
   @override
   void initState() {
@@ -43,7 +45,7 @@ class _AccountHomeState extends State<AccountHome> {
         builder: (_) => MyProfilePage(
           role,
           signOut: signOut,
-          onSaved: () => setState(load),
+          onSaved: (p) => setState(() => updatedName = p.name),
         ),
       ),
     );
@@ -78,10 +80,12 @@ class _AccountHomeState extends State<AccountHome> {
       }
       if (user?['role'] == 'mentor') {
         return MentorLobby(
-          name: [
-            user!['first_name'],
-            user['last_name'],
-          ].whereType<String>().join(' ').trim(),
+          name:
+              updatedName ??
+              [
+                user!['first_name'],
+                user['last_name'],
+              ].whereType<String>().join(' ').trim(),
           repository: AppointmentRepository(db),
           openProfile: () => openProfile('mentor'),
         );
@@ -104,17 +108,24 @@ class _AccountHomeState extends State<AccountHome> {
               builder: (_) => SessionRoomPage(AppointmentRepository(db), id),
             ),
           ),
-          name: [user!['first_name'], user['last_name']]
-              .whereType<String>()
-              .map((name) => name.trim())
-              .where((name) => name.isNotEmpty)
-              .join(' '),
-          newRequest: (context) => Navigator.push<bool>(
-            context,
-            MaterialPageRoute(
-              builder: (_) => RequestTopicPage(AppointmentRepository(db)),
-            ),
-          ),
+          name:
+              updatedName ??
+              [user!['first_name'], user['last_name']]
+                  .whereType<String>()
+                  .map((name) => name.trim())
+                  .where((name) => name.isNotEmpty)
+                  .join(' '),
+          newRequest: (context) async {
+            final sent = await Navigator.push<bool>(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    RequestTopicPage(AppointmentRepository(db), draft),
+              ),
+            );
+            if (sent == true) draft = RequestDraft();
+            return sent;
+          },
           watchFeed: AppointmentRepository(db).watchFeed,
           openProfile: () => openProfile('mentee'),
         );

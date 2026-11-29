@@ -1,3 +1,5 @@
+import '../appointment_detail.dart';
+
 import 'package:flutter/material.dart';
 
 import '../clinic_client.dart';
@@ -32,6 +34,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
   final form = GlobalKey<FormState>();
   final selected = <String>{};
   final hours = <int, List<(int, int)>>{};
+  String socialUrl = '';
   String first = '', last = '', course = '', bio = '';
   int? year;
   bool busy = false;
@@ -41,7 +44,9 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     final user = db.auth.currentUser!;
     final profile = await db
         .from('users')
-        .select('first_name,last_name,course,year_level,bio,specialties')
+        .select(
+          'first_name,last_name,course,year_level,bio,specialties,social_url',
+        )
         .eq('id', user.id)
         .single();
     first = profile['first_name'];
@@ -53,6 +58,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
           '';
       last = user.userMetadata?['family_name'] as String? ?? '';
     }
+    socialUrl = profile['social_url'] ?? '';
     course = profile['course'] ?? '';
     year = profile['year_level'];
     bio = profile['bio'] ?? '';
@@ -86,32 +92,42 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     if (busy || !form.currentState!.validate()) return;
     setState(() => busy = true);
     try {
+      final details = <String, dynamic>{
+        'social_url': socialUrl.trim(),
+        'first_name': first,
+        'last_name': last,
+        'course': course,
+        'year_level': year,
+        'bio': bio,
+        'specialties': selected.toList(),
+        'hours': [
+          for (final e in hours.entries)
+            for (final window in e.value)
+              {
+                'weekday': e.key,
+                'start_minute': window.$1,
+                'end_minute': window.$2,
+              },
+        ],
+      };
       await db.rpc(
         'save_clinic_profile',
-        params: {
-          'chosen_role': widget.role,
-          'details': {
-            'first_name': first,
-            'last_name': last,
-            'course': course,
-            'year_level': year,
-            'bio': bio,
-            'specialties': selected.toList(),
-            'hours': [
-              for (final e in hours.entries)
-                for (final window in e.value)
-                  {
-                    'weekday': e.key,
-                    'start_minute': window.$1,
-                    'end_minute': window.$2,
-                  },
-            ],
-          },
-        },
+        params: {'chosen_role': widget.role, 'details': details},
       );
       if (mounted) {
         showClinicToast(context, 'Profile saved.', kind: ToastKind.success);
-        Navigator.pop(context, true);
+        Navigator.pop(
+          context,
+          widget.setup
+              ? true
+              : EligibleMentor.fromJson({
+                  ...details,
+                  'id': db.auth.currentUser!.id,
+                  'mentor_weekly_hours': details['hours'],
+                  'first_name': first.trim(),
+                  'last_name': last.trim(),
+                }),
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -244,6 +260,21 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                             maxLines: 2,
                             decoration: decoration('Short bio (optional)'),
                             onChanged: (v) => bio = v,
+                          ),
+                        ]),
+                        section('Contact', [
+                          TextFormField(
+                            initialValue: socialUrl,
+                            keyboardType: TextInputType.url,
+                            decoration: decoration(
+                              'Public social profile URL (optional)',
+                            ),
+                            validator: (v) =>
+                                (v ?? '').trim().isEmpty ||
+                                    publicProfileLink(v!) != null
+                                ? null
+                                : 'Enter a full https:// profile link.',
+                            onChanged: (v) => socialUrl = v,
                           ),
                         ]),
                         section('Studies', [
