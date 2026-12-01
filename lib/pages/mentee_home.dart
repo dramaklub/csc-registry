@@ -114,39 +114,52 @@ class _MenteeHomeState extends State<MenteeHome> {
                           .toList() ??
                       [];
                   final history =
-                      snapshot.data?.section(AppointmentSection.history) ??
+                      (snapshot.data
+                          ?.section(AppointmentSection.history)
+                          .toList()
+                        ?..sort(compareHistory)) ??
                       const <AppointmentSummary>[];
                   return ListView(
                     controller: scroll,
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 90),
                     children: [
-                      Row(
-                        children: [
-                          SvgPicture.asset(
-                            'assets/mentee_home/brand.svg',
-                            width: 40,
-                            height: 40,
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              displayName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 20,
-                                color: _ink,
+                      ...[
+                        Row(
+                          children: [
+                            SvgPicture.asset(
+                              'assets/mentee_home/brand.svg',
+                              width: 40,
+                              height: 40,
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Text(
+                                displayName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 20,
+                                  color: _ink,
+                                ),
                               ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 30),
+                        RequestSummaryHeader(
+                          historyOnly ? 'History' : 'Mentorship\nRequests',
+                          snapshot.hasData && !snapshot.hasError
+                              ? (historyOnly ? history.length : active.length)
+                              : null,
+                        ),
+                        if (historyOnly)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text('Latest first'),
+                            ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 30),
-                      RequestSummaryHeader(
-                        historyOnly ? 'History' : 'Mentorship\nRequests',
-                        snapshot.hasData && !snapshot.hasError
-                            ? (historyOnly ? history.length : active.length)
-                            : null,
-                      ),
+                      ],
                       const SizedBox(height: 20),
                       if (snapshot.hasError) ...[
                         const Text('Couldn’t load your appointments.'),
@@ -176,20 +189,12 @@ class _MenteeHomeState extends State<MenteeHome> {
                           ),
                           const SizedBox(height: 12),
                         ],
-                        if (historyOnly)
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 12),
-                            child: Text(
-                              'Oldest first',
-                              textAlign: TextAlign.end,
-                            ),
-                          ),
-                        if (history.isEmpty)
+                        if (history.isEmpty && historyOnly)
+                          const EmptyHistory(),
+                        if (history.isEmpty && !historyOnly)
                           const Text('No past sessions yet.'),
                         for (final item
-                            in historyOnly
-                                ? (history.toList()..sort(compareHistory))
-                                : history.take(3))
+                            in historyOnly ? history : history.take(3))
                           HistoryTile(
                             item,
                             onTap: widget.openHistory != null
@@ -227,78 +232,41 @@ class _RequestCard extends StatelessWidget {
   final AppointmentSummary item;
   @override
   Widget build(BuildContext context) {
-    final pending = item.status == AppointmentStatus.pending;
     final when = item.scheduledAt?.toLocal();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: pending ? const Color(0xFFF0EDF4) : _lavender,
-        borderRadius: BorderRadius.circular(24),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: openRoom == null ? null : () => openRoom!(item.id),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: pending
-                              ? const Color(0xFFDFD4EC)
-                              : const Color(0xFFE4D8F1),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 4,
-                          ),
-                          child: Text(
-                            _status(item.status),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        when == null
-                            ? 'ASAP'
-                            : '${_date(context, when)} · ${TimeOfDay.fromDateTime(when).format(context)}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  item.topic,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: _ink,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  item.mentorName?.isNotEmpty == true
-                      ? 'With ${item.mentorName}'
-                      : pending
-                      ? 'Waiting for a mentor'
-                      : 'Mentor assigned',
-                ),
-              ],
-            ),
-          ),
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      elevation: 0,
+      color: item.isStar == true ? const Color(0xfff5efd0) : _lavender,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        onTap: openRoom == null ? null : () => openRoom!(item.id),
+        title: Text(
+          item.topic,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 19),
+        ),
+        subtitle: Text(
+          [
+            _status(item.status),
+            if (when != null)
+              '${_date(context, when)} · ${TimeOfDay.fromDateTime(when).format(context)}'
+            else
+              'ASAP',
+          ].join(' · '),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (item.isStar == true)
+              const Chip(
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(Icons.star, size: 14),
+                label: Text('STAR'),
+                side: BorderSide.none,
+                backgroundColor: Color(0xfff8d664),
+              ),
+            const Icon(Icons.chevron_right),
+          ],
         ),
       ),
     );

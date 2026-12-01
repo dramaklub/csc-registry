@@ -48,7 +48,7 @@ begin
   if not coalesce(public.appointment_detail(targeted) @> '{"custom_topic":"Custom topic"}',false) then raise exception 'Custom topic missing'; end if;
   room := public.appointment_action('create',jsonb_build_object('topic',topic_name,'target_mentor_id',m,'is_star',true,'course_code','CS101','professor_name','Test professor','scheduled_at','2026-12-01T00:00:00Z'));
   row_data := public.appointment_detail(room);
-  if not coalesce(row_data @> '{"status":"pending","is_star":null,"course_code":"CS101","professor_name":"Test professor","mentors":[]}',false)
+  if not coalesce(row_data @> '{"status":"pending","is_star":true,"course_code":"CS101","professor_name":"Test professor","mentors":[]}',false)
      or (row_data->>'scheduled_at')::timestamptz is distinct from '2026-12-01T00:00:00Z'::timestamptz then raise exception 'Request metadata mismatch'; end if;
   perform set_config('request.jwt.claim.sub',outsider::text,true);
   if public.appointment_detail(room) is not null then raise exception 'Unrelated mentee saw room'; end if;
@@ -73,6 +73,7 @@ begin
     perform set_config('request.jwt.claim.sub',actor::text,true);
     if not coalesce(public.appointment_detail(room) @> jsonb_build_object('status','in_progress','mentor_ready',true,'mentee_ready',true,'can_finalize',actor=m),false)
       then raise exception 'Active session actions incorrect'; end if;
+    if public.appointment_detail(room)->>'started_at' is null then raise exception 'Missing session start'; end if;
   end loop;
 end $verify$;
 rollback;

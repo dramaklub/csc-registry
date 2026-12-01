@@ -97,7 +97,7 @@ class _ProfilePhotoState extends State<ProfilePhoto> {
       alignment: Alignment.center,
       children: [
         CircleAvatar(
-          radius: 58,
+          radius: 78,
           backgroundColor: const Color(0xFF5B3F91),
           foregroundImage: image,
           onForegroundImageError: image == null ? null : (_, _) {},

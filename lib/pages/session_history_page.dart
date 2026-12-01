@@ -1,3 +1,5 @@
+import 'package:flutter_svg/flutter_svg.dart';
+
 import 'participant_profile_page.dart';
 import '../appointment_detail.dart';
 
@@ -100,10 +102,13 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
       appBar: AppBar(
         title: Text(feedbackOpen ? 'Session feedback' : 'Session detail'),
         actions: [
-          IconButton(
-            tooltip: 'Refresh history',
-            onPressed: saving ? null : reload,
-            icon: const Icon(Icons.refresh),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: SvgPicture.asset(
+              'assets/mentee_home/brand.svg',
+              width: 32,
+              height: 32,
+            ),
           ),
         ],
       ),
@@ -129,108 +134,196 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
               );
             }
 
-            return ListView(
-              padding: const EdgeInsets.all(20),
+            return Column(
               children: [
-                const Text('✓ Completed'),
-                const SizedBox(height: 14),
-                Text(
-                  widget.topic,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 20),
-                FutureBuilder<AppointmentDetail?>(
-                  future: detail,
-                  builder: (context, s) {
-                    final r = s.data;
-                    if (r == null) return const SizedBox.shrink();
-                    return panel(
-                      'Participants',
-                      Column(
-                        children: [
-                          for (final p in [
-                            (r.menteeId, r.menteeName, false),
-                            for (final m in r.mentors) (m.id, m.name, true),
-                          ])
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(p.$2),
-                              subtitle: Text(p.$3 ? 'Mentor' : 'Mentee'),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ParticipantProfilePage(
-                                    p.$1,
-                                    mentor: p.$3,
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(20),
+                    children: [
+                      const Text('✓ Completed'),
+                      const SizedBox(height: 14),
+
+                      const SizedBox(height: 20),
+                      FutureBuilder<AppointmentDetail?>(
+                        future: detail,
+                        builder: (context, s) {
+                          final r = s.data;
+                          if (r == null) {
+                            return Text(
+                              widget.topic,
+                              style: Theme.of(context).textTheme.headlineMedium,
+                            );
+                          }
+                          final date = r.scheduledAt?.toLocal();
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      r.topic,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                  ),
+                                  if (h.isStar == true)
+                                    const Chip(
+                                      label: Text('STAR'),
+                                      backgroundColor: Color(0xffffdf78),
+                                    ),
+                                ],
+                              ),
+                              if (r.customTopic?.trim().isNotEmpty == true)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Text(
+                                    r.customTopic!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
                                   ),
                                 ),
+                              if (date != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(
+                                    '${MaterialLocalizations.of(context).formatMediumDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}',
+                                  ),
+                                ),
+                              const SizedBox(height: 20),
+                              if (!feedbackOpen) Text(
+                                'Participants',
+                                style: Theme.of(context).textTheme.titleMedium,
                               ),
-                            ),
-                        ],
+                              if (!feedbackOpen) Column(
+                                children: [
+                                  for (final p in [
+                                    for (final m in r.mentors)
+                                      (m.id, m.name, true),
+                                    (r.menteeId, r.menteeName, false),
+                                  ])
+                                    ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: CircleAvatar(
+                                        backgroundColor: const Color(
+                                          0xff5b3f91,
+                                        ),
+                                        foregroundColor: Colors.white,
+                                        child: Text(
+                                          p.$2
+                                              .trim()
+                                              .split(RegExp(r'\s+'))
+                                              .where((s) => s.isNotEmpty)
+                                              .take(2)
+                                              .map(
+                                                (s) => s.characters.first
+                                                    .toUpperCase(),
+                                              )
+                                              .join(),
+                                        ),
+                                      ),
+                                      title: Text(p.$2),
+                                      subtitle: Text(
+                                        p.$3 ? 'Mentor' : 'Mentee',
+                                      ),
+                                      trailing: const Icon(Icons.chevron_right),
+                                      onTap: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              ParticipantProfilePage(
+                                                p.$1,
+                                                mentor: p.$3,
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
-                panel('Shared notes', SelectableText(h.sharedNotes)),
-                if (h.isStar == true || h.remedialScore != null)
-                  panel(
-                    'Remedial score · STAR',
-                    Text(h.remedialScore ?? 'Not recorded'),
-                  ),
-                panel(
-                  'Shared feedback',
-                  Text(
-                    h.feedbackSubmitted
-                        ? h.feedbackNotes ?? 'Submitted without a comment.'
-                        : 'Pending mentee feedback',
-                  ),
-                ),
-                if (!feedbackOpen)
-                  panel(
-                    'Your rating · Private',
-                    Text(
-                      h.ownRating == null
-                          ? 'Not submitted'
-                          : '${h.ownRating} of 5',
-                    ),
-                  ),
-                if (h.canLeaveFeedback && !feedbackOpen)
-                  FilledButton(
-                    onPressed: () => setState(() => feedbackOpen = true),
-                    child: const Text('Leave feedback'),
-                  ),
-                if (h.canLeaveFeedback && feedbackOpen)
-                  Form(
-                    key: form,
-                    child: AbsorbPointer(
-                      absorbing: saving,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: 12),
-                          SessionRatingField(
-                            value: rating,
-                            onChanged: (v) => rating = v,
+                      panel('Shared notes', SelectableText(h.sharedNotes)),
+                      if (!feedbackOpen && (h.isStar == true || h.remedialScore != null))
+                        panel(
+                          'Remedial score · STAR',
+                          Text(h.remedialScore ?? 'Not recorded'),
+                        ),
+                      if (!feedbackOpen) panel(
+                        'Shared feedback',
+                        Text(
+                          h.feedbackSubmitted
+                              ? h.feedbackNotes ??
+                                    'Submitted without a comment.'
+                              : 'Pending mentee feedback',
+                        ),
+                      ),
+                      if (!feedbackOpen)
+                        panel(
+                          'Your rating · Private',
+                          Text(
+                            h.ownRating == null
+                                ? 'Not submitted'
+                                : '${h.ownRating} of 5',
                           ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            initialValue: comment,
-                            decoration: const InputDecoration(
-                              labelText: 'Shared feedback (optional)',
-                            ),
-                            minLines: 2,
-                            maxLines: 6,
-                            onChanged: (v) => comment = v,
-                          ),
-                          const SizedBox(height: 16),
-                          FilledButton(
-                            onPressed: saving ? null : submit,
-                            child: Text(
-                              saving ? 'Submitting…' : 'Submit feedback',
+                        ),
+                      if (h.canLeaveFeedback && feedbackOpen)
+                        Form(
+                          key: form,
+                          child: AbsorbPointer(
+                            absorbing: saving,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: 12),
+                                SessionRatingField(
+                                  value: rating,
+                                  onChanged: (v) => rating = v,
+                                ),
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  initialValue: comment,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Shared feedback (optional)',
+                                  ),
+                                  minLines: 2,
+                                  maxLines: 6,
+                                  onChanged: (v) => comment = v,
+                                ),
+                                const SizedBox(height: 16),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
+                    ],
+                  ),
+                ),
+                if (h.canLeaveFeedback)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: saving
+                            ? null
+                            : feedbackOpen
+                            ? submit
+                            : () => setState(() => feedbackOpen = true),
+                        child: Text(
+                          saving
+                              ? 'Submitting…'
+                              : feedbackOpen
+                              ? 'Submit feedback'
+                              : 'Leave feedback',
+                        ),
                       ),
                     ),
                   ),

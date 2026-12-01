@@ -65,10 +65,44 @@ class _RequestSentPageState extends State<RequestSentPage> {
     }
   }
 
+  String get schedule {
+    final date = widget.scheduled;
+    return date == null
+        ? 'ASAP'
+        : '${MaterialLocalizations.of(context).formatMediumDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}';
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
+      backgroundColor: const Color(0xfffaf9f6),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.room == null ||
+                  widget.room?.status == AppointmentStatus.cancelled)
+                FilledButton(
+                  onPressed: busy ? null : () => Navigator.pop(context, true),
+                  child: Text(
+                    widget.room?.status == AppointmentStatus.cancelled
+                        ? 'Back to History'
+                        : 'Back to home',
+                  ),
+                ),
+              if (widget.room?.status != AppointmentStatus.cancelled)
+                FilledButton.tonal(
+                  onPressed: busy ? null : cancel,
+                  child: Text(busy ? 'Cancelling…' : 'Cancel request'),
+                ),
+            ],
+          ),
+        ),
+      ),
       appBar: widget.embedded
           ? null
           : AppBar(title: const Text('Request sent'), centerTitle: true),
@@ -125,7 +159,10 @@ class _RequestSentPageState extends State<RequestSentPage> {
                         'Request details',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
+                      const SizedBox(height: 8),
                       Text('Topic · ${r.topic}'),
+                      Text('Schedule · $schedule'),
+                      Text('Target · ${widget.target}'),
                       if (r.courseCode != null)
                         Text('Course · ${r.courseCode}'),
                       if (r.professorName != null)
@@ -152,32 +189,24 @@ class _RequestSentPageState extends State<RequestSentPage> {
                   ),
                 ),
               ),
-            ListTile(title: const Text('Topic'), subtitle: Text(widget.topic)),
-            ListTile(
-              title: const Text('When'),
-              subtitle: Text(
-                widget.scheduled == null
-                    ? 'ASAP'
-                    : '${MaterialLocalizations.of(context).formatMediumDate(widget.scheduled!)} · ${TimeOfDay.fromDateTime(widget.scheduled!).format(context)}',
+            if (widget.room == null) ...[
+              ListTile(
+                title: const Text('Topic'),
+                subtitle: Text(widget.topic),
               ),
-            ),
-            ListTile(
-              title: const Text('Target'),
-              subtitle: Text(widget.target),
-            ),
-            FilledButton(
-              onPressed: busy ? null : () => Navigator.pop(context, true),
-              child: Text(
-                widget.room?.status == AppointmentStatus.cancelled
-                    ? 'Back to History'
-                    : 'Back to home',
+              ListTile(
+                title: const Text('When'),
+                subtitle: Text(
+                  widget.scheduled == null
+                      ? 'ASAP'
+                      : '${MaterialLocalizations.of(context).formatMediumDate(widget.scheduled!)} · ${TimeOfDay.fromDateTime(widget.scheduled!).format(context)}',
+                ),
               ),
-            ),
-            if (widget.room?.status != AppointmentStatus.cancelled)
-              TextButton(
-                onPressed: busy ? null : cancel,
-                child: Text(busy ? 'Cancelling…' : 'Cancel request'),
+              ListTile(
+                title: const Text('Target'),
+                subtitle: Text(widget.target),
               ),
+            ],
           ],
         ),
       ),

@@ -77,9 +77,11 @@ class AppointmentDetail {
       targetMentorId = row['target_mentor_id'] as String?,
       courseCode = row['course_code'] as String?,
       professorName = row['professor_name'] as String?,
+      startedAt = DateTime.tryParse(row['started_at'] as String? ?? ''),
       scheduledAt = row['scheduled_at'] == null
           ? null
           : DateTime.parse(row['scheduled_at'] as String),
+      notesStarted = row['notes_started'] == true,
       menteeReady = row['mentee_ready'] as bool,
       mentorReady = row['mentor_ready'] as bool,
       isStar = row['is_star'] as bool?,
@@ -95,7 +97,8 @@ class AppointmentDetail {
   final String id, topic, menteeId, menteeName;
   final String? customTopic, targetMentorId, courseCode, professorName;
   final AppointmentStatus status;
-  final DateTime? scheduledAt;
+  final DateTime? scheduledAt, startedAt;
+  final bool notesStarted;
   final bool menteeReady, mentorReady, canClaim, canJoin, canReady, canFinalize;
   final bool? isStar;
   final List<RoomMentor> mentors;

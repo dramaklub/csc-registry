@@ -1,3 +1,7 @@
+import '../session_notifications.dart';
+
+import 'package:flutter/services.dart';
+
 import '../appointment_feed.dart';
 import 'session_history_page.dart';
 import 'my_profile_page.dart';
@@ -29,6 +33,47 @@ class _AccountHomeState extends State<AccountHome> {
   void initState() {
     super.initState();
     load();
+    if (SessionNotifications.supported) {
+      SessionNotifications.channel.setMethodCallHandler((call) async {
+        if (call.method == 'openRoom') {
+          openNotification(call.arguments as String);
+        }
+      });
+      readNotification();
+    }
+  }
+
+  Future<void> readNotification() async {
+    try {
+      final id = await SessionNotifications.channel.invokeMethod<String>(
+        'pendingRoom',
+      );
+      if (id != null) openNotification(id);
+    } on MissingPluginException {
+      return;
+    }
+  }
+
+  void openNotification(String id) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !signingOut && db.auth.currentUser != null) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SessionRoomPage(AppointmentRepository(db), id),
+          ),
+        );
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void dispose() {
+    if (SessionNotifications.supported) {
+      SessionNotifications.channel.setMethodCallHandler(null);
+    }
+    super.dispose();
   }
 
   void load() {
@@ -51,6 +96,7 @@ class _AccountHomeState extends State<AccountHome> {
       await WidgetsBinding.instance.endOfFrame;
       await Future<void>.delayed(const Duration(milliseconds: 550));
       await db.auth.signOut();
+      await SessionNotifications.sync([]);
     } catch (_) {
       if (mounted) {
         setState(() => signingOut = false);

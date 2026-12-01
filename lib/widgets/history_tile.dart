@@ -27,7 +27,7 @@ class HistoryTile extends StatelessWidget {
       'DEC',
     ][date.month - 1];
     return Card(
-      color: const Color(0xfff0ecf4),
+      color: const Color(0xffefeeeb),
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.only(bottom: 10),
@@ -38,22 +38,27 @@ class HistoryTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    date.day.toString().padLeft(2, '0'),
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: ink,
+              Container(
+                width: 48,
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xffe3e2df),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      date.day.toString().padLeft(2, '0'),
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: ink,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '$month\n${date.year}',
-                    style: TextStyle(fontSize: 11, color: ink),
-                  ),
-                ],
+                    Text(month, style: TextStyle(fontSize: 11, color: ink)),
+                  ],
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -69,7 +74,8 @@ class HistoryTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
+              SizedBox(
+                width: 90,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -100,4 +106,29 @@ class HistoryTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class EmptyHistory extends StatelessWidget {
+  const EmptyHistory({super.key});
+  @override
+  Widget build(BuildContext context) => const Card(
+    elevation: 0,
+    color: Color(0xffefeeeb),
+    child: Padding(
+      padding: EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.history, color: Color(0xff5b3f91)),
+          SizedBox(height: 12),
+          Text(
+            'No past sessions.',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 4),
+          Text('Completed sessions and cancelled requests will appear here.'),
+        ],
+      ),
+    ),
+  );
 }

@@ -15,7 +15,6 @@ class ProfileOverview extends StatefulWidget {
     this.mentor = true,
     this.email,
     this.edit,
-    this.addSlot,
     this.signOut,
   });
   final EligibleMentor person;
@@ -23,7 +22,6 @@ class ProfileOverview extends StatefulWidget {
   final bool mentor;
   final String? email;
   final VoidCallback? edit, signOut;
-  final ValueChanged<int>? addSlot;
   @override
   State<ProfileOverview> createState() => _ProfileOverviewState();
 }
@@ -101,38 +99,19 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                   style: const TextStyle(color: Color(0xFF55505D)),
                 ),
               ),
-            if (publicProfileLink(p.socialUrl) case final link?)
-              Center(
-                child: TextButton.icon(
-                  icon: const Icon(Icons.open_in_new, size: 16),
-                  label: Text(
-                    link.host == 'github.com' ? 'GitHub Link' : link.host,
-                  ),
-                  onPressed: () async {
-                    try {
-                      if (await launchUrl(
-                        link,
-                        mode: LaunchMode.externalApplication,
-                      )) {
-                        return;
-                      }
-                    } catch (_) {}
-                    if (context.mounted) {
-                      showClinicToast(
-                        context,
-                        'Could not open the profile link.',
-                      );
-                    }
-                  },
-                ),
-              ),
+            const SizedBox(height: 16),
             if (widget.edit != null)
               FilledButton.tonal(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                  backgroundColor: const Color(0xfff0ecf4),
+                  foregroundColor: purple,
+                ),
                 onPressed: widget.edit,
                 child: const Text('Edit profile'),
               ),
             if (widget.mentor) ...[
-              const Divider(height: 36),
+              const SizedBox(height: 22),
               Text('Expertise', style: heading),
               const SizedBox(height: 8),
               if (p.specialties.isEmpty)
@@ -150,9 +129,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                       ),
                   ],
                 ),
-              const SizedBox(height: 24),
-
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -200,19 +177,39 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                             ),
                           ),
                       ],
-                    if (widget.addSlot != null) ...[
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                        onPressed: () =>
-                            widget.addSlot!(widget.reference.weekday),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add a time slot'),
-                      ),
-                    ],
                   ],
                 ),
               ),
             ],
+            if (publicProfileLink(p.socialUrl) case final link?)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: Text(
+                      link.host == 'github.com' ? 'GitHub Link' : link.host,
+                    ),
+                    onPressed: () async {
+                      try {
+                        if (await launchUrl(
+                          link,
+                          mode: LaunchMode.externalApplication,
+                        )) {
+                          return;
+                        }
+                      } catch (_) {}
+                      if (context.mounted) {
+                        showClinicToast(
+                          context,
+                          'Could not open the profile link.',
+                        );
+                      }
+                    },
+                  ),
+                ),
+              ),
             if (widget.signOut != null) ...[
               const Divider(height: 36),
               TextButton(

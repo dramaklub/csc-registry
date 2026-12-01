@@ -175,30 +175,42 @@ class _MentorLobbyState extends State<MentorLobby> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(20),
                   children: [
-                    Row(
-                      children: [
-                        SvgPicture.asset(
-                          'assets/mentee_home/brand.svg',
-                          height: 36,
-                          width: 36,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            widget.name.trim().isEmpty ? 'Mentor' : widget.name,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
+                    ...[
+                      Row(
+                        children: [
+                          SvgPicture.asset(
+                            'assets/mentee_home/brand.svg',
+                            height: 36,
+                            width: 36,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              widget.name.trim().isEmpty
+                                  ? 'Mentor'
+                                  : widget.name,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 28),
+                      RequestSummaryHeader(
+                        tab == 1 ? 'History' : 'Eligible\nRequests',
+                        items.length,
+                      ),
+                      if (tab == 1)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text('Latest first'),
+                          ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 28),
-                    RequestSummaryHeader(
-                      tab == 1 ? 'History' : 'Eligible\nRequests',
-                      items.length,
-                    ),
+                    ],
                     if (tab == 0) ...[
                       const SizedBox(height: 12),
                       Material(
@@ -237,17 +249,9 @@ class _MentorLobbyState extends State<MentorLobby> {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    if (items.isEmpty)
-                      Text(
-                        tab == 1
-                            ? 'No past sessions.'
-                            : 'No eligible requests right now.',
-                      ),
-                    if (tab == 1)
-                      const Align(
-                        alignment: Alignment.centerRight,
-                        child: Text('Oldest first'),
-                      ),
+                    if (items.isEmpty && tab == 1) const EmptyHistory(),
+                    if (items.isEmpty && tab == 0)
+                      const Text('No eligible requests right now.'),
                     ...items.map(
                       (item) => tab == 1
                           ? HistoryTile(

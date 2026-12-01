@@ -24,7 +24,7 @@ select public.complete_onboarding('mentee');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000101',true);
 select set_config('clinic.test_id', public.appointment_action('create','{"topic":"Other","custom_topic":"Git branching","is_star":true}')::text,true);
 do $$ begin
- if (select count(*) from public.appointment_flags)>0 then raise exception 'Mentee can see STAR'; end if;
+ if not exists(select 1 from public.appointment_flags where appointment_id=current_setting('clinic.test_id')::uuid and is_star) then raise exception 'Missing own STAR flag'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000103',true);
 do $$ begin

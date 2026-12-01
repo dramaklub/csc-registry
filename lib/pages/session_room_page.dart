@@ -1,3 +1,5 @@
+import '../widgets/session_clock.dart';
+
 import 'dart:async';
 
 import 'package:flutter_svg/flutter_svg.dart';
@@ -9,6 +11,7 @@ import 'session_history_page.dart';
 import 'complete_session_page.dart';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../appointment_detail.dart';
 import '../appointment_feed.dart';
@@ -34,6 +37,74 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
   void dispose() {
     refresh.close();
     super.dispose();
+  }
+
+  bool ending = false;
+  Future<void> endSession(AppointmentDetail r) async {
+    if (ending) return;
+    ending = true;
+    try {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Wrap up this session?'),
+          content: const Text(
+            'Add your shared notes and rating. The session stays open until you confirm and save.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Stay in room'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Continue to notes'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || proceed != true) return;
+      final repo = widget.repository;
+      var announced = false;
+      try {
+        await repo.client.rpc(
+          'set_session_notes_started',
+          params: {'room_id': r.id, 'editing': true},
+        );
+        announced = true;
+      } on PostgrestException catch (error) {
+        // Older deployments support finalization without a notes activity signal.
+        if (error.code != 'PGRST202') rethrow;
+      }
+      if (!mounted) return;
+      final finished = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => CompleteSessionPage(repo, r)),
+      );
+      if (finished != true && announced) {
+        await repo.client.rpc(
+          'set_session_notes_started',
+          params: {'room_id': r.id, 'editing': false},
+        );
+      } else if (finished == true && mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                SessionHistoryPage(repo, r.id, r.customTopic ?? r.topic),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        showClinicToast(
+          context,
+          'Could not update the room. Please try again.',
+        );
+      }
+    } finally {
+      ending = false;
+    }
   }
 
   bool busy = false;
@@ -118,6 +189,27 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                   : 'Selected mentor',
               scheduled: r.scheduledAt?.toLocal(),
               cancel: () => widget.repository.cancel(r.id),
+            );
+          }
+          if (r.status == AppointmentStatus.inProgress) {
+            return TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: Duration(
+                milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 280,
+              ),
+              builder: (_, value, child) => Opacity(
+                opacity: value,
+                child: Transform.translate(
+                  offset: Offset(0, 12 * (1 - value)),
+                  child: child,
+                ),
+              ),
+              child: SessionClock(
+                start: r.startedAt,
+                topic: r.customTopic ?? r.topic,
+                notesStarted: r.notesStarted,
+                onEnd: r.canFinalize ? () => endSession(r) : null,
+              ),
             );
           }
           final undo =
@@ -205,9 +297,22 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                         trailing: r.status == AppointmentStatus.accepted
                             ? AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 180),
-                                child: Text(
-                                  entry.$2 ? 'Ready' : 'Not ready',
+                                child: Chip(
                                   key: ValueKey(entry.$2),
+                                  side: BorderSide.none,
+                                  backgroundColor: entry.$2
+                                      ? const Color(0xffceeddb)
+                                      : const Color(0xffe4e3e5),
+                                  avatar: Icon(
+                                    entry.$2
+                                        ? Icons.check_circle_outline
+                                        : Icons.schedule,
+                                    size: 16,
+                                    color: entry.$2
+                                        ? const Color(0xff225d3a)
+                                        : const Color(0xff57545a),
+                                  ),
+                                  label: Text(entry.$2 ? 'Ready' : 'Not ready'),
                                 ),
                               )
                             : const Icon(Icons.chevron_right),
@@ -217,32 +322,6 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
               ),
               const SizedBox(height: 16),
 
-              if (r.canFinalize)
-                FilledButton(
-                  onPressed: () async {
-                    final repository = widget.repository;
-                    final finished = await Navigator.push<bool>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            CompleteSessionPage(widget.repository, r),
-                      ),
-                    );
-                    if (finished == true && context.mounted) {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => SessionHistoryPage(
-                            repository,
-                            r.id,
-                            r.customTopic ?? r.topic,
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                  child: const Text('End session'),
-                ),
               if (r.status == AppointmentStatus.completed)
                 FilledButton(
                   onPressed: () => Navigator.push(

@@ -27,7 +27,7 @@ begin
   room := public.appointment_action('create',jsonb_build_object('topic',topic_name,'is_star',true));
   targeted := public.appointment_action('create',jsonb_build_object('topic',topic_name,'target_mentor_id',m));
   feed := public.appointment_feed();
-  if not feed @> jsonb_build_array(jsonb_build_object('id',room,'section','pending','is_star',null))
+  if not feed @> jsonb_build_array(jsonb_build_object('id',room,'section','pending','is_star',true))
     then raise exception 'Missing private mentee summary'; end if;
   perform set_config('request.jwt.claim.sub',outsider::text,true);
   if public.appointment_feed() <> '[]'::jsonb then raise exception 'Unrelated mentee saw appointments'; end if;

@@ -14,6 +14,7 @@ class AppointmentSummary {
       menteeName = row['mentee_name'] as String,
       mentorName = row['mentor_name'] as String?,
       createdAt = DateTime.parse(row['created_at'] as String),
+      startedAt = DateTime.tryParse(row['started_at'] as String? ?? ''),
       scheduledAt = DateTime.tryParse(row['scheduled_at'] as String? ?? ''),
       section = AppointmentSection.values.byName(row['section'] as String),
       status = parseAppointmentStatus(row['status'] as String),
@@ -26,7 +27,7 @@ class AppointmentSummary {
   final String id, topic, menteeName;
   final String? mentorName, notes;
   final DateTime createdAt;
-  final DateTime? scheduledAt;
+  final DateTime? scheduledAt, startedAt;
   final AppointmentSection section;
   final AppointmentStatus status;
   final bool mentorReady, menteeReady;
@@ -49,5 +50,5 @@ int compareHistory(AppointmentSummary a, AppointmentSummary b) {
   final order = (a.scheduledAt ?? a.createdAt).compareTo(
     b.scheduledAt ?? b.createdAt,
   );
-  return order == 0 ? a.id.compareTo(b.id) : order;
+  return order == 0 ? a.id.compareTo(b.id) : -order;
 }

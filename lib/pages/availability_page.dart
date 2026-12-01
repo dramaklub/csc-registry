@@ -64,6 +64,12 @@ class _AvailabilityState extends State<AvailabilityPage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            Text(
+              'Weekly availability',
+              style: Theme.of(context).textTheme.headlineMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
             const Text('Philippine time · UTC+8'),
             const SizedBox(height: 16),
             for (final group in [
@@ -78,6 +84,11 @@ class _AvailabilityState extends State<AvailabilityPage> {
                         padding: const EdgeInsets.all(3),
                         child: TextButton(
                           style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 62),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 8,
+                              horizontal: 2,
+                            ),
                             backgroundColor: d == day
                                 ? const Color(0xffe4d9f3)
                                 : const Color(0xfff0ecf4),
@@ -108,7 +119,15 @@ class _AvailabilityState extends State<AvailabilityPage> {
             ),
             const SizedBox(height: 12),
             if ((slots[day] ?? []).isEmpty)
-              const Card(child: ListTile(title: Text('No hours yet'))),
+              const Card(
+                elevation: 0,
+                color: Color(0xfff0ecf4),
+                child: ListTile(
+                  contentPadding: EdgeInsets.all(16),
+                  title: Text('No hours yet'),
+                  subtitle: Text('Add a time slot when you’re free to mentor.'),
+                ),
+              ),
             for (final w in slots[day] ?? <Slot>[])
               Card(
                 child: ListTile(
@@ -123,7 +142,13 @@ class _AvailabilityState extends State<AvailabilityPage> {
                   ),
                 ),
               ),
+            const SizedBox(height: 12),
             FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                backgroundColor: const Color(0xfff0ecf4),
+                foregroundColor: const Color(0xff5b3f91),
+              ),
               onPressed: edit,
               icon: const Icon(Icons.add),
               label: const Text('Add time slot'),

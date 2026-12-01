@@ -36,7 +36,7 @@ begin
     if not coalesce(h @> jsonb_build_object('shared_notes','Shared','is_star',star,'own_rating',4,'can_leave_feedback',false,
       'remedial_score',case when star then '8/10' end),false) then raise exception 'Incorrect mentor history'; end if;
     perform set_config('request.jwt.claim.sub',student::text,true);
-    if not coalesce(public.session_history_detail(room) @> '{"feedback_submitted":false,"can_leave_feedback":true,"own_rating":null,"is_star":null}',false)
+    if not coalesce(public.session_history_detail(room) @> jsonb_build_object('feedback_submitted',false,'can_leave_feedback',true,'own_rating',null,'is_star',star),false)
       then raise exception 'Incorrect pre-feedback state'; end if;
     perform public.appointment_action('feedback',jsonb_build_object('appointment_id',room,'rating',5,'notes',case when star then null else 'Worked through the example' end));
     if not coalesce(public.session_history_detail(room) @> '{"shared_notes":"Shared","feedback_submitted":true,"can_leave_feedback":false,"own_rating":5}',false)

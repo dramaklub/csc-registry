@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 
 import '../appointment_detail.dart';
@@ -55,8 +56,19 @@ class _MyProfilePageState extends State<MyProfilePage> {
     backgroundColor: const Color(0xFFFAF9F6),
     appBar: AppBar(
       backgroundColor: const Color(0xFFFAF9F6),
-      centerTitle: true,
-      title: const Text('Profile'),
+      centerTitle: false,
+      automaticallyImplyLeading: false,
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: SvgPicture.asset(
+            'assets/mentee_home/brand.svg',
+            width: 32,
+            height: 32,
+          ),
+        ),
+      ],
+      title: const Text('My profile'),
     ),
     body: SafeArea(
       child: FutureBuilder<EligibleMentor>(
@@ -77,7 +89,6 @@ class _MyProfilePageState extends State<MyProfilePage> {
             mentor: widget.role == 'mentor',
             email: db.auth.currentUser?.email,
             edit: () => edit(),
-            addSlot: edit,
             signOut: widget.signOut,
           );
         },

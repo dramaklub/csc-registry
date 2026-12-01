@@ -12,11 +12,28 @@ class SessionRatingField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FormField<int>(
     initialValue: value,
+    autovalidateMode: AutovalidateMode.onUserInteraction,
     validator: (v) => v == null ? 'Choose a rating to continue.' : null,
     builder: (field) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Your rating', style: Theme.of(context).textTheme.titleMedium),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Your rating *',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            Text(
+              field.value == null ? 'Select a rating' : '${field.value} of 5',
+              style: const TextStyle(
+                color: Color(0xff5b3f91),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -25,6 +42,17 @@ class SessionRatingField extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: IconButton.filledTonal(
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(48, 56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      backgroundColor: n <= (field.value ?? 0)
+                          ? const Color(0xffe4d9f3)
+                          : const Color(0xfff0ecf4),
+                      foregroundColor: const Color(0xff5b3f91),
+                    ),
+                    isSelected: n == field.value,
                     tooltip: '$n of 5',
                     onPressed: () {
                       field.didChange(n);
@@ -38,10 +66,16 @@ class SessionRatingField extends StatelessWidget {
               ),
           ],
         ),
+        const SizedBox(height: 6),
+        if (field.hasError)
+          Text(
+            field.errorText!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
         Text(
-          field.errorText ?? 'Only you can see your rating.',
+          'Only you can see your rating.',
           style: TextStyle(
-            color: field.hasError ? Theme.of(context).colorScheme.error : null,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ],

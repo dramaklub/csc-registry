@@ -1,7 +1,7 @@
 # Backend and authentication foundation
 
 For a fresh Supabase project, apply `clinic_foundation.sql`,
-`appointment_feed.sql`, `request_reads.sql`, `session_history.sql`, `profile_setup.sql`, `appointment_updates.sql`, and `profile_links_feedback.sql` in order.
+`appointment_feed.sql`, `request_reads.sql`, `session_history.sql`, `profile_setup.sql`, `appointment_updates.sql`, `profile_links_feedback.sql`, and `session_clock.sql` in order.
 Then run the `verify_*.sql` transaction scripts.
 
 Project: CCE Skills Clinic
@@ -17,7 +17,7 @@ Dashboard: https://supabase.com/dashboard/project/dpbfgyhsshoosaolniqb
 - Row locking serializes concurrent claims and Ready changes.
 - Realtime enabled for appointments and participating mentors.
 - Received ratings are inaccessible through the client API.
-- STAR flags are kept in a mentor-readable table; mentees can request STAR during creation.
+- Mentees can read the STAR flag on their own requests.
 - Private student ID/contact fields are owner-only.
 - The topic catalog starts with the four topics shown in the prototype plus Other.
 - Both participants mark themselves ready in the session room.

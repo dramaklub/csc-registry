@@ -1,3 +1,5 @@
+import 'session_notifications.dart';
+
 import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -39,9 +41,16 @@ class AppointmentRepository {
     return row == null ? null : AppointmentDetail.fromJson(row);
   }
 
-  Future<AppointmentFeed> loadFeed() async => AppointmentFeed.fromJson(
-    await client.rpc<List<dynamic>>('appointment_feed'),
-  );
+  Future<AppointmentFeed> loadFeed() async {
+    final viewer = client.auth.currentUser?.id;
+    final feed = AppointmentFeed.fromJson(
+      await client.rpc<List<dynamic>>('appointment_feed'),
+    );
+    if (viewer != null && viewer == client.auth.currentUser?.id) {
+      unawaited(SessionNotifications.sync(feed.items));
+    }
+    return feed;
+  }
 
   Future<SessionHistory?> loadSessionHistory(String appointmentId) async {
     final row = await client.rpc<Map<String, dynamic>?>(
