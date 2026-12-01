@@ -26,7 +26,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
     final row = await db
         .from('users')
         .select(
-          'id,first_name,last_name,bio,course,year_level,social_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
+          'id,first_name,last_name,bio,course,year_level,social_url,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
         )
         .eq('id', user.id)
         .single();
@@ -78,10 +78,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
             email: db.auth.currentUser?.email,
             edit: () => edit(),
             addSlot: edit,
-            signOut: () {
-              Navigator.pop(context);
-              widget.signOut();
-            },
+            signOut: widget.signOut,
           );
         },
       ),

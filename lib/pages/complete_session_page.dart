@@ -16,10 +16,37 @@ class CompleteSessionPage extends StatefulWidget {
 class _CompleteSessionPageState extends State<CompleteSessionPage> {
   final form = GlobalKey<FormState>();
   String notes = '', score = '';
+  final scoreController = TextEditingController();
+  @override
+  void dispose() {
+    scoreController.dispose();
+    super.dispose();
+  }
+
   int? rating;
   bool saving = false;
   Future<void> finish() async {
     if (saving || !form.currentState!.validate()) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('End this session?'),
+        content: const Text(
+          'Your shared notes will be saved. The mentee can then leave feedback.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Keep editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('End session'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || saving) return;
     setState(() => saving = true);
     try {
       await widget.repository.finalize(
@@ -58,7 +85,17 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !saving,
     child: Scaffold(
-      appBar: AppBar(title: const Text('End session')),
+      backgroundColor: const Color(0xfffaf9f6),
+      appBar: AppBar(title: const Text('Complete session')),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: FilledButton(
+            onPressed: saving ? null : finish,
+            child: Text(saving ? 'Ending session…' : 'Save and end session'),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: form,
@@ -67,13 +104,31 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text(
-                  widget.room.customTopic ?? widget.room.topic,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.room.customTopic ?? widget.room.topic,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
+                    if (widget.room.isStar == true)
+                      const Align(
+                        alignment: Alignment.centerRight,
+                        child: Chip(
+                          label: Text('STAR'),
+                          backgroundColor: Color(0xffffdf78),
+                        ),
+                      ),
+                  ],
                 ),
+                Text('Mentee · ${widget.room.menteeName}'),
                 const SizedBox(height: 20),
                 TextFormField(
                   decoration: const InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(),
                     labelText: 'Shared notes',
                     helperText: 'Both participants can read these in History.',
                   ),
@@ -84,25 +139,32 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
                       ? 'Add shared notes before ending the session.'
                       : null,
                 ),
+                SessionRatingField(value: rating, onChanged: (v) => rating = v),
                 if (widget.room.isStar == true) ...[
                   const SizedBox(height: 18),
                   TextFormField(
                     decoration: const InputDecoration(
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(),
                       labelText: 'STAR remedial score (optional)',
                       hintText: 'e.g. 8/10',
                     ),
-                    onChanged: (v) => score = v,
+                    controller: scoreController,
+                    onChanged: (v) => setState(() => score = v),
                   ),
+                  if (score.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        scoreController.clear();
+                        setState(() => score = '');
+                      },
+                      child: const Text('Remove score'),
+                    ),
                 ],
                 const SizedBox(height: 18),
-                SessionRatingField(value: rating, onChanged: (v) => rating = v),
+
                 const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: saving ? null : finish,
-                  child: Text(
-                    saving ? 'Ending session…' : 'Save and end session',
-                  ),
-                ),
               ],
             ),
           ),

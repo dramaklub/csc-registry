@@ -10,17 +10,41 @@ class SessionRatingField extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   @override
-  Widget build(BuildContext context) => DropdownButtonFormField<int>(
+  Widget build(BuildContext context) => FormField<int>(
     initialValue: value,
-    decoration: const InputDecoration(labelText: 'Your session rating'),
-    hint: const Text('Choose 1–5'),
-    items: [
-      for (var n = 1; n <= 5; n++)
-        DropdownMenuItem(value: n, child: Text('$n / 5')),
-    ],
     validator: (v) => v == null ? 'Choose a rating to continue.' : null,
-    onChanged: (v) {
-      if (v != null) onChanged(v);
-    },
+    builder: (field) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Your rating', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (int n = 1; n <= 5; n++)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: IconButton.filledTonal(
+                    tooltip: '$n of 5',
+                    onPressed: () {
+                      field.didChange(n);
+                      onChanged(n);
+                    },
+                    icon: Icon(
+                      n <= (field.value ?? 0) ? Icons.star : Icons.star_border,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        Text(
+          field.errorText ?? 'Only you can see your rating.',
+          style: TextStyle(
+            color: field.hasError ? Theme.of(context).colorScheme.error : null,
+          ),
+        ),
+      ],
+    ),
   );
 }

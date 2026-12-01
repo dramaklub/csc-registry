@@ -1,3 +1,7 @@
+import 'availability_page.dart';
+
+import 'package:flutter_svg/flutter_svg.dart';
+
 import '../appointment_detail.dart';
 
 import 'package:flutter/material.dart';
@@ -22,19 +26,11 @@ class ClinicProfilePage extends StatefulWidget {
 }
 
 class _ClinicProfilePageState extends State<ClinicProfilePage> {
-  static const days = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
   final form = GlobalKey<FormState>();
   final selected = <String>{};
   final hours = <int, List<(int, int)>>{};
-  String socialUrl = '';
+  String? photoUrl;
+  String socialUrl = '', originalLink = '';
   String first = '', last = '', course = '', bio = '';
   int? year;
   bool busy = false;
@@ -45,7 +41,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     final profile = await db
         .from('users')
         .select(
-          'first_name,last_name,course,year_level,bio,specialties,social_url',
+          'first_name,last_name,course,year_level,bio,specialties,social_url,photo_url',
         )
         .eq('id', user.id)
         .single();
@@ -58,7 +54,9 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
           '';
       last = user.userMetadata?['family_name'] as String? ?? '';
     }
+    photoUrl = profile['photo_url'];
     socialUrl = profile['social_url'] ?? '';
+    originalLink = socialUrl;
     course = profile['course'] ?? '';
     year = profile['year_level'];
     bio = profile['bio'] ?? '';
@@ -82,7 +80,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     final day = widget.addDay;
     if (day != null && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) pickWindow(day);
+        if (mounted) editAvailability(day);
       });
     }
     return topics;
@@ -122,6 +120,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
               ? true
               : EligibleMentor.fromJson({
                   ...details,
+                  'photo_url': photoUrl,
                   'id': db.auth.currentUser!.id,
                   'mentor_weekly_hours': details['hours'],
                   'first_name': first.trim(),
@@ -140,48 +139,27 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     }
   }
 
-  TimeOfDay time(int minutes) =>
-      TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
-  Future<void> pickWindow(int day, [(int, int)? previous]) async {
-    final start = await showTimePicker(
-      context: context,
-      helpText: 'Start time',
-      initialTime: time(previous?.$1 ?? 540),
+  bool availabilityReviewed = false;
+  Future<void> editAvailability([int day = 1]) async {
+    final result = await Navigator.push<Map<int, List<Slot>>>(
+      context,
+      MaterialPageRoute(builder: (_) => AvailabilityPage(hours, day: day)),
     );
-    if (start == null || !mounted) return;
-    final from = start.hour * 60 + start.minute;
-    final end = await showTimePicker(
-      context: context,
-      helpText: 'End time',
-      initialTime: time(previous?.$2 ?? (from + 60).clamp(0, 1439)),
-    );
-    if (end == null || !mounted) return;
-    final until = end.hour * 60 + end.minute;
-    if (until <= from) {
-      showClinicToast(context, 'Choose an end time after the start.');
-      return;
+    if (result != null && mounted) {
+      setState(() {
+        hours
+          ..clear()
+          ..addAll(result);
+        availabilityReviewed = true;
+      });
     }
-    final windows = hours[day] ?? [];
-    if (windows.any((w) => w != previous && from < w.$2 && until > w.$1)) {
-      showClinicToast(
-        context,
-        'This time overlaps another window on the same day.',
-      );
-      return;
-    }
-    setState(() {
-      windows.remove(previous);
-      windows.add((from, until));
-      windows.sort((a, b) => a.$1.compareTo(b.$1));
-      hours[day] = windows;
-    });
   }
 
   Widget section(String title, List<Widget> fields) => Container(
     margin: const EdgeInsets.only(bottom: 16),
-    padding: const EdgeInsets.all(18),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: const Color(0xfff1edf5),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
@@ -196,12 +174,19 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     ),
   );
   InputDecoration decoration(String label) => InputDecoration(
-    labelText: label,
+    semanticCounterText: label,
+    alignLabelWithHint: true,
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+    contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
     filled: true,
-    fillColor: const Color(0xFFF3EFF6),
+    fillColor: Colors.white,
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: Color(0xffdcd5e5)),
+    ),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide.none,
+      borderSide: const BorderSide(color: Color(0xffdfd7e7)),
     ),
   );
   @override
@@ -210,7 +195,43 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     child: Scaffold(
       backgroundColor: const Color(0xFFFAF9F6),
       appBar: AppBar(
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: SvgPicture.asset(
+              'assets/mentee_home/brand.svg',
+              width: 32,
+              height: 32,
+            ),
+          ),
+        ],
         title: Text(widget.setup ? 'Set up your profile' : 'Edit profile'),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: FilledButton(
+            onPressed: busy
+                ? null
+                : () {
+                    if (form.currentState?.validate() != true) return;
+                    if (widget.setup && mentor && !availabilityReviewed) {
+                      editAvailability();
+                    } else {
+                      save();
+                    }
+                  },
+            child: Text(
+              busy
+                  ? 'Saving…'
+                  : widget.setup && mentor && !availabilityReviewed
+                  ? 'Continue to availability'
+                  : widget.setup
+                  ? 'Save profile'
+                  : 'Save changes',
+            ),
+          ),
+        ),
       ),
       body: SafeArea(
         child: FutureBuilder<List<String>>(
@@ -235,13 +256,11 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                     child: ListView(
                       padding: const EdgeInsets.all(20),
                       children: [
-                        Text(
-                          mentor ? 'Mentor profile' : 'Mentee profile',
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 18),
-                        section('About you', [
+                        section('Personal Info', [
+                          const Text(
+                            'First name',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                           TextFormField(
                             initialValue: first,
                             decoration: decoration('First name'),
@@ -250,10 +269,18 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                                 : null,
                             onChanged: (v) => first = v,
                           ),
+                          const Text(
+                            'Last name',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                           TextFormField(
                             initialValue: last,
                             decoration: decoration('Last name'),
                             onChanged: (v) => last = v,
+                          ),
+                          const Text(
+                            'Short bio (optional)',
+                            style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                           TextFormField(
                             initialValue: bio,
@@ -262,26 +289,19 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                             onChanged: (v) => bio = v,
                           ),
                         ]),
-                        section('Contact', [
-                          TextFormField(
-                            initialValue: socialUrl,
-                            keyboardType: TextInputType.url,
-                            decoration: decoration(
-                              'Public social profile URL (optional)',
-                            ),
-                            validator: (v) =>
-                                (v ?? '').trim().isEmpty ||
-                                    publicProfileLink(v!) != null
-                                ? null
-                                : 'Enter a full https:// profile link.',
-                            onChanged: (v) => socialUrl = v,
-                          ),
-                        ]),
                         section('Studies', [
+                          const Text(
+                            'Course or program',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                           TextFormField(
                             initialValue: course,
                             decoration: decoration('Course or program'),
                             onChanged: (v) => course = v,
+                          ),
+                          const Text(
+                            'Year level',
+                            style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                           DropdownButtonFormField<int>(
                             initialValue: year,
@@ -296,11 +316,29 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                             onChanged: (v) => year = v,
                           ),
                         ]),
+                        section('Links', [
+                          const Text(
+                            'GitHub Link',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          TextFormField(
+                            initialValue: socialUrl,
+                            keyboardType: TextInputType.url,
+                            decoration: decoration('GitHub Link'),
+                            validator: (v) =>
+                                (v ?? '').trim().isEmpty ||
+                                    v!.trim() == originalLink ||
+                                    (publicProfileLink(v)?.host.toLowerCase() ==
+                                            'github.com' &&
+                                        publicProfileLink(v)!.pathSegments
+                                            .any((s) => s.isNotEmpty))
+                                ? null
+                                : 'Enter a GitHub link, such as https://github.com/username.',
+                            onChanged: (v) => socialUrl = v,
+                          ),
+                        ]),
                         if (mentor) ...[
-                          section('Specialty topics', [
-                            const Text(
-                              'Choose the topics mentees can request you for. All mentors can receive Other requests.',
-                            ),
+                          section('Expertise', [
                             Wrap(
                               spacing: 8,
                               runSpacing: 4,
@@ -323,68 +361,17 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                               ],
                             ),
                           ]),
-                          section('Weekly availability', [
-                            const Text(
-                              'Add the times you can mentor each week.',
-                            ),
-                            for (int d = 1; d <= 7; d++)
-                              Column(
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          days[d - 1],
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Add time on ${days[d - 1]}',
-                                        icon: const Icon(Icons.add),
-                                        onPressed: () => pickWindow(d),
-                                      ),
-                                    ],
-                                  ),
-                                  for (final w in hours[d] ?? <(int, int)>[])
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: TextButton(
-                                            onPressed: () => pickWindow(d, w),
-                                            child: Text(
-                                              [
-                                                time(w.$1).format(context),
-                                                time(w.$2).format(context),
-                                              ].join(' – '),
-                                            ),
-                                          ),
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Remove time window',
-                                          icon: const Icon(Icons.close),
-                                          onPressed: () => setState(
-                                            () => hours[d]!.remove(w),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  if (d < 7) const Divider(height: 1),
-                                ],
+                          if (!widget.setup || availabilityReviewed)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Weekly availability'),
+                              subtitle: Text(
+                                '${hours.values.fold<int>(0, (n, w) => n + w.length)} time slots · Philippine time',
                               ),
-                          ]),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: editAvailability,
+                            ),
                         ],
-                        FilledButton(
-                          onPressed: busy ? null : save,
-                          child: Text(
-                            busy
-                                ? 'Saving…'
-                                : widget.setup
-                                ? 'Finish setup'
-                                : 'Save changes',
-                          ),
-                        ),
                       ],
                     ),
                   ),

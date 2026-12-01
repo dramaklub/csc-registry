@@ -5,7 +5,7 @@ import 'package:theregistry/widgets/profile_overview.dart';
 
 void main() {
   testWidgets(
-    'public mentor profile shows split hours and switches weekdays without owner actions',
+    'public mentor profile shows split hours grouped by weekday without owner actions',
     (tester) async {
       final mentor = EligibleMentor.fromJson({
         'id': 'mentor',
@@ -32,13 +32,10 @@ void main() {
       expect(find.text('Sam Lee'), findsOneWidget);
       expect(find.text('Edit profile'), findsNothing);
       expect(find.text('Add a time slot'), findsNothing);
-      await tester.ensureVisible(find.text('Tue'));
-      await tester.tap(find.text('Tue'));
-      await tester.pump();
-      expect(find.text('No hours listed.'), findsOneWidget);
-      await tester.tap(find.text('Mon'));
-      await tester.pump();
-      expect(find.textContaining(' – '), findsNWidgets(2));
+      await tester.ensureVisible(find.text('Weekly availability'));
+      expect(find.text('Monday'), findsOneWidget);
+      expect(find.text('9–11 AM'), findsOneWidget);
+      expect(find.text('2–4 PM'), findsOneWidget);
     },
   );
 }

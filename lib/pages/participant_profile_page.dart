@@ -18,7 +18,7 @@ class _ParticipantProfilePageState extends State<ParticipantProfilePage> {
     await db
         .from('users')
         .select(
-          'id,first_name,last_name,bio,course,year_level,social_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
+          'id,first_name,last_name,bio,course,year_level,social_url,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
         )
         .eq('id', widget.id)
         .single(),
@@ -26,7 +26,17 @@ class _ParticipantProfilePageState extends State<ParticipantProfilePage> {
   late Future<EligibleMentor> profile = load();
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Profile')),
+    backgroundColor: const Color(0xfffaf9f6),
+    appBar: AppBar(title: const Text('Participant profile')),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: FilledButton.tonal(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Back to session'),
+        ),
+      ),
+    ),
     body: SafeArea(
       child: FutureBuilder<EligibleMentor>(
         future: profile,

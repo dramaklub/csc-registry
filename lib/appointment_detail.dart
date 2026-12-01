@@ -33,6 +33,7 @@ class EligibleMentor {
           .map((s) => s.trim())
           .where((s) => s.isNotEmpty)
           .join(' '),
+      photoUrl = row['photo_url'] as String?,
       socialUrl = row['social_url'] ?? '',
       bio = row['bio'] ?? '',
       course = row['course'] ?? '',
@@ -44,6 +45,7 @@ class EligibleMentor {
               .map(MentorWindow.fromJson)
               .toList()
             ..sort((a, b) => a.start.compareTo(b.start));
+  final String? photoUrl;
   final String id, name, bio, course, socialUrl;
   final int? year;
   final List<String> specialties;

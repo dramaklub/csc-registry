@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter_svg/flutter_svg.dart';
+
 import 'request_sent_page.dart';
 import 'participant_profile_page.dart';
 
@@ -63,7 +65,22 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Session room'), centerTitle: true),
+    backgroundColor: const Color(0xFFFAF9F6),
+    appBar: AppBar(
+      backgroundColor: const Color(0xFFFAF9F6),
+      title: const Text('Session room'),
+      centerTitle: false,
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: SvgPicture.asset(
+            'assets/mentee_home/brand.svg',
+            width: 32,
+            height: 32,
+          ),
+        ),
+      ],
+    ),
     body: SafeArea(
       child: StreamBuilder<AppointmentDetail?>(
         stream: room,
@@ -77,7 +94,10 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
             );
           }
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: ClinicLoader());
+            return const Padding(
+              padding: EdgeInsets.all(20),
+              child: FeedSkeleton(),
+            );
           }
           final r = snapshot.data;
           if (r == null) {
@@ -87,9 +107,11 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
           }
           final primary = r.mentors.where((m) => m.isPrimary).firstOrNull;
           final viewer = widget.repository.client.auth.currentUser?.id;
-          if (r.status == AppointmentStatus.pending && viewer == r.menteeId) {
+          if ((r.status == AppointmentStatus.pending && viewer == r.menteeId) ||
+              r.status == AppointmentStatus.cancelled) {
             return RequestSentPage(
               embedded: true,
+              room: r,
               topic: r.customTopic ?? r.topic,
               target: r.targetMentorId == null
                   ? 'Open to any mentor'
@@ -110,51 +132,91 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                 elevation: 0,
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(
-                    r.customTopic ?? r.topic,
-                    style: Theme.of(context).textTheme.headlineSmall,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        switch (r.status) {
+                          AppointmentStatus.inProgress => 'In progress',
+                          AppointmentStatus.accepted =>
+                            'Waiting for participants',
+                          AppointmentStatus.completed => 'Completed',
+                          AppointmentStatus.cancelled => 'Cancelled',
+                          AppointmentStatus.pending => 'Pending',
+                        },
+                        style: const TextStyle(
+                          color: Color(0xFF5B3F91),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        r.customTopic ?? r.topic,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              for (final entry in [
-                (
-                  r.menteeName.trim().isEmpty ? 'Mentee' : r.menteeName,
-                  r.menteeReady,
-                  r.menteeId,
-                  false,
+              Card(
+                color: const Color(0xFFF0ECF4),
+                elevation: 0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: Text(
+                        'Participants',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    for (final entry in [
+                      (
+                        r.menteeName.trim().isEmpty ? 'Mentee' : r.menteeName,
+                        r.menteeReady,
+                        r.menteeId,
+                        false,
+                      ),
+                      (
+                        (primary?.name.trim().isEmpty ?? true)
+                            ? 'Mentor'
+                            : primary!.name,
+                        r.mentorReady,
+                        primary?.id,
+                        true,
+                      ),
+                    ])
+                      ListTile(
+                        title: Text(entry.$1),
+                        subtitle: Text(entry.$4 ? 'Mentor' : 'Mentee'),
+                        onTap: entry.$3 == null
+                            ? null
+                            : () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ParticipantProfilePage(
+                                    entry.$3!,
+                                    mentor: entry.$4,
+                                  ),
+                                ),
+                              ),
+                        trailing: r.status == AppointmentStatus.accepted
+                            ? AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 180),
+                                child: Text(
+                                  entry.$2 ? 'Ready' : 'Not ready',
+                                  key: ValueKey(entry.$2),
+                                ),
+                              )
+                            : const Icon(Icons.chevron_right),
+                      ),
+                  ],
                 ),
-                (
-                  (primary?.name.trim().isEmpty ?? true)
-                      ? 'Mentor'
-                      : primary!.name,
-                  r.mentorReady,
-                  primary?.id,
-                  true,
-                ),
-              ])
-                ListTile(
-                  title: Text(entry.$1),
-                  onTap: entry.$3 == null
-                      ? null
-                      : () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ParticipantProfilePage(
-                              entry.$3!,
-                              mentor: entry.$4,
-                            ),
-                          ),
-                        ),
-                  trailing: Text(entry.$2 ? 'Ready' : 'Not ready'),
-                ),
-              const Divider(),
-              Text(switch (r.status) {
-                AppointmentStatus.accepted => 'Waiting for both participants',
-                AppointmentStatus.inProgress => 'Session in progress',
-                AppointmentStatus.completed => 'Session completed',
-                AppointmentStatus.cancelled => 'Session cancelled',
-                AppointmentStatus.pending => 'Awaiting a mentor',
-              }, textAlign: TextAlign.center),
+              ),
+              const SizedBox(height: 16),
+
               if (r.canFinalize)
                 FilledButton(
                   onPressed: () async {

@@ -1,3 +1,4 @@
+import '../appointment_feed.dart';
 import 'session_history_page.dart';
 import 'my_profile_page.dart';
 import 'session_room_page.dart';
@@ -38,19 +39,11 @@ class _AccountHomeState extends State<AccountHome> {
         .single();
   }
 
-  Future<void> openProfile(String role) async {
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => MyProfilePage(
-          role,
-          signOut: signOut,
-          onSaved: (p) => setState(() => updatedName = p.name),
-        ),
-      ),
-    );
-  }
-
+  Widget profileTab(String role) => MyProfilePage(
+    role,
+    signOut: signOut,
+    onSaved: (p) => setState(() => updatedName = p.name),
+  );
   Future<void> signOut() async {
     if (signingOut) return;
     setState(() => signingOut = true);
@@ -87,7 +80,7 @@ class _AccountHomeState extends State<AccountHome> {
                 user['last_name'],
               ].whereType<String>().join(' ').trim(),
           repository: AppointmentRepository(db),
-          openProfile: () => openProfile('mentor'),
+          profileTab: profileTab('mentor'),
         );
       }
       if (user?['role'] == 'mentee') {
@@ -95,11 +88,13 @@ class _AccountHomeState extends State<AccountHome> {
           openHistory: (item) => Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => SessionHistoryPage(
-                AppointmentRepository(db),
-                item.id,
-                item.topic,
-              ),
+              builder: (_) => item.status == AppointmentStatus.cancelled
+                  ? SessionRoomPage(AppointmentRepository(db), item.id)
+                  : SessionHistoryPage(
+                      AppointmentRepository(db),
+                      item.id,
+                      item.topic,
+                    ),
             ),
           ),
           openRoom: (id) => Navigator.push(
@@ -127,7 +122,7 @@ class _AccountHomeState extends State<AccountHome> {
             return sent;
           },
           watchFeed: AppointmentRepository(db).watchFeed,
-          openProfile: () => openProfile('mentee'),
+          profileTab: profileTab('mentee'),
         );
       }
       return Scaffold(

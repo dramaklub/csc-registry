@@ -1,3 +1,7 @@
+import '../appointment_detail.dart';
+import '../appointment_feed.dart';
+import 'participant_profile_page.dart';
+
 import 'package:flutter/material.dart';
 
 import '../widgets/clinic_feedback.dart';
@@ -6,12 +10,14 @@ class RequestSentPage extends StatefulWidget {
   const RequestSentPage({
     super.key,
     this.embedded = false,
+    this.room,
     required this.topic,
     required this.target,
     required this.scheduled,
     required this.cancel,
   });
   final bool embedded;
+  final AppointmentDetail? room;
   final String topic, target;
   final DateTime? scheduled;
   final Future<String> Function() cancel;
@@ -27,7 +33,7 @@ class _RequestSentPageState extends State<RequestSentPage> {
       context: context,
       builder: (dialog) => AlertDialog(
         title: const Text('Cancel this request?'),
-        content: Text(widget.topic),
+        content: Text('“${widget.topic}” will appear as cancelled in history.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
@@ -70,23 +76,82 @@ class _RequestSentPageState extends State<RequestSentPage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Card(
-              color: const Color(0xFFEEE7F5),
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  children: [
-                    const Icon(Icons.schedule, color: Color(0xFF5B3F91)),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Waiting for a mentor',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                  ],
+            if (widget.room case final r?) ...[
+              Text(
+                r.status == AppointmentStatus.cancelled
+                    ? 'Cancelled'
+                    : '◷ Pending',
+                style: TextStyle(
+                  color: r.status == AppointmentStatus.cancelled
+                      ? const Color(0xffa83e50)
+                      : const Color(0xff5b3f91),
                 ),
               ),
-            ),
+              const SizedBox(height: 16),
+              Text(
+                widget.topic,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Participants',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              for (final p in [
+                (r.menteeId, r.menteeName, false),
+                for (final m in r.mentors) (m.id, m.name, true),
+              ])
+                ListTile(
+                  title: Text(p.$2),
+                  subtitle: Text(p.$3 ? 'Mentor' : 'Mentee'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ParticipantProfilePage(p.$1, mentor: p.$3),
+                    ),
+                  ),
+                ),
+              Card(
+                color: const Color(0xfff0ecf4),
+                elevation: 0,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Request details',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text('Topic · ${r.topic}'),
+                      if (r.courseCode != null)
+                        Text('Course · ${r.courseCode}'),
+                      if (r.professorName != null)
+                        Text('Professor · ${r.professorName}'),
+                    ],
+                  ),
+                ),
+              ),
+            ] else
+              Card(
+                color: const Color(0xFFEEE7F5),
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.schedule, color: Color(0xFF5B3F91)),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Waiting for a mentor',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ListTile(title: const Text('Topic'), subtitle: Text(widget.topic)),
             ListTile(
               title: const Text('When'),
@@ -102,12 +167,17 @@ class _RequestSentPageState extends State<RequestSentPage> {
             ),
             FilledButton(
               onPressed: busy ? null : () => Navigator.pop(context, true),
-              child: const Text('Back to home'),
+              child: Text(
+                widget.room?.status == AppointmentStatus.cancelled
+                    ? 'Back to History'
+                    : 'Back to home',
+              ),
             ),
-            TextButton(
-              onPressed: busy ? null : cancel,
-              child: Text(busy ? 'Cancelling…' : 'Cancel request'),
-            ),
+            if (widget.room?.status != AppointmentStatus.cancelled)
+              TextButton(
+                onPressed: busy ? null : cancel,
+                child: Text(busy ? 'Cancelling…' : 'Cancel request'),
+              ),
           ],
         ),
       ),

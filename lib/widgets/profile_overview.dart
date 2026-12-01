@@ -1,6 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
 import 'clinic_feedback.dart';
+import 'profile_photo.dart';
 
 import 'package:flutter/material.dart';
 
@@ -28,18 +29,16 @@ class ProfileOverview extends StatefulWidget {
 }
 
 class _ProfileOverviewState extends State<ProfileOverview> {
-  late int day =
-      widget.person.windows.any((w) => w.day == widget.reference.weekday)
-      ? widget.reference.weekday
-      : List.generate(
-          7,
-          (i) => (widget.reference.weekday - 1 + i) % 7 + 1,
-        ).firstWhere(
-          (d) => widget.person.windows.any((w) => w.day == d),
-          orElse: () => widget.reference.weekday,
-        );
-  String clock(int value) =>
-      TimeOfDay(hour: value ~/ 60, minute: value % 60).format(context);
+  String range(MentorWindow w) {
+    String time(int m, {bool period = true}) {
+      final hour = (m ~/ 60 + 11) % 12 + 1;
+      final minute = m % 60;
+      return '$hour${minute == 0 ? '' : ':${minute.toString().padLeft(2, '0')}'}${period ? (m >= 720 ? ' PM' : ' AM') : ''}';
+    }
+
+    return '${time(w.start, period: (w.start < 720) != (w.end < 720))}–${time(w.end)}';
+  }
+
   static const purple = Color(0xFF5B3F91);
   static const lavender = Color(0xFFE6DFEF);
   @override
@@ -58,15 +57,6 @@ class _ProfileOverviewState extends State<ProfileOverview> {
       if (p.course.isNotEmpty) p.course,
       if (p.year != null) 'Year ${p.year}',
     ].join(' · ');
-    final dates = List.generate(
-      7,
-      (i) => DateTime.utc(
-        widget.reference.year,
-        widget.reference.month,
-        widget.reference.day + i,
-      ),
-    );
-    final windows = p.windows.where((w) => w.day == day);
     final heading = Theme.of(context).textTheme.titleMedium
         ?.copyWith(fontWeight: FontWeight.w700);
     return Center(
@@ -76,20 +66,24 @@ class _ProfileOverviewState extends State<ProfileOverview> {
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
           children: [
             Center(
-              child: CircleAvatar(
-                radius: 58,
-                backgroundColor: purple,
-                child: Text(
-                  initials,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 36,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              child: ProfilePhoto(
+                key: ValueKey(p.id),
+                initials: initials,
+                url: p.photoUrl,
+                editable: widget.edit != null,
               ),
             ),
             const SizedBox(height: 14),
+            Text(
+              widget.mentor ? 'PEER MENTOR' : 'MENTEE',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: purple,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 6),
             Text(
               name,
               textAlign: TextAlign.center,
@@ -98,7 +92,6 @@ class _ProfileOverviewState extends State<ProfileOverview> {
             for (final line in [
               studies,
               p.bio,
-              widget.email ?? '',
             ].where((s) => s.trim().isNotEmpty))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -112,7 +105,9 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               Center(
                 child: TextButton.icon(
                   icon: const Icon(Icons.open_in_new, size: 16),
-                  label: Text(link.host),
+                  label: Text(
+                    link.host == 'github.com' ? 'GitHub Link' : link.host,
+                  ),
                   onPressed: () async {
                     try {
                       if (await launchUrl(
@@ -132,12 +127,9 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                 ),
               ),
             if (widget.edit != null)
-              Center(
-                child: TextButton.icon(
-                  onPressed: widget.edit,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('Edit profile'),
-                ),
+              FilledButton.tonal(
+                onPressed: widget.edit,
+                child: const Text('Edit profile'),
               ),
             if (widget.mentor) ...[
               const Divider(height: 36),
@@ -152,94 +144,67 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                   children: [
                     for (final t in p.specialties)
                       Chip(
-                        label: Text(t),
+                        label: Text(t, softWrap: true),
                         backgroundColor: lavender,
                         side: BorderSide.none,
                       ),
                   ],
                 ),
               const SizedBox(height: 24),
-              Text('Availability schedule', style: heading),
+
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: lavender,
+                  color: const Color(0xfff0ecf4),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        spacing: 5,
-                        children: [
-                          for (final date in dates)
-                            Semantics(
-                              selected: date.weekday == day,
-                              child: TextButton(
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(42, 48),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                  ),
-                                  backgroundColor: date.weekday == day
-                                      ? purple
-                                      : Colors.white70,
-                                  foregroundColor: date.weekday == day
-                                      ? Colors.white
-                                      : purple,
-                                ),
-                                onPressed: () =>
-                                    setState(() => day = date.weekday),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      [
-                                        'Mon',
-                                        'Tue',
-                                        'Wed',
-                                        'Thu',
-                                        'Fri',
-                                        'Sat',
-                                        'Sun',
-                                      ][date.weekday - 1],
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    Text(
-                                      date.day.toString(),
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                    Text('Weekly availability', style: heading),
+                    const SizedBox(height: 6),
+                    const Text('Philippine time · UTC+8'),
+                    const SizedBox(height: 12),
+                    if (p.windows.isEmpty) const Text('No hours listed.'),
+                    for (int day = 1; day <= 7; day++)
+                      if (p.windows.any((w) => w.day == day)) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 6),
+                          child: Text(
+                            const [
+                              'Monday',
+                              'Tuesday',
+                              'Wednesday',
+                              'Thursday',
+                              'Friday',
+                              'Saturday',
+                              'Sunday',
+                            ][day - 1],
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        for (final w in p.windows.where((w) => w.day == day))
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              range(w),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      MaterialLocalizations.of(context).formatFullDate(
-                        dates.firstWhere((d) => d.weekday == day),
-                      ),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const Text('Recurring hours · Philippine time'),
-                    const SizedBox(height: 6),
-                    if (windows.isEmpty)
-                      const Text('No hours listed.')
-                    else
-                      for (final w in windows)
-                        Text('${clock(w.start)} – ${clock(w.end)}'),
+                          ),
+                      ],
                     if (widget.addSlot != null) ...[
                       const SizedBox(height: 12),
                       FilledButton.icon(
-                        onPressed: () => widget.addSlot!(day),
+                        onPressed: () =>
+                            widget.addSlot!(widget.reference.weekday),
                         icon: const Icon(Icons.add),
                         label: const Text('Add a time slot'),
                       ),

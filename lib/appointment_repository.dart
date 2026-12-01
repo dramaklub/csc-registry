@@ -22,7 +22,7 @@ class AppointmentRepository {
     final rows = await client
         .from('users')
         .select(
-          'id,first_name,last_name,bio,course,year_level,social_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
+          'id,first_name,last_name,bio,course,year_level,social_url,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
         )
         .eq('role', 'mentor');
     return rows.map(EligibleMentor.fromJson).toList();

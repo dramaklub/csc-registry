@@ -1,8 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:http/http.dart' as http;
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../clinic_client.dart';
@@ -15,16 +13,6 @@ final _initializeGoogle = GoogleSignIn.instance.initialize(
 );
 
 Future<String?> startGoogleAuth() async {
-  final settings = await http
-      .get(
-        Uri.parse('$clinicUrl/auth/v1/settings'),
-        headers: {'apikey': clinicPublishableKey},
-      )
-      .timeout(const Duration(seconds: 10));
-  if (settings.statusCode != 200) throw StateError('Auth settings unavailable');
-  if (jsonDecode(settings.body)['external']['google'] != true) {
-    return 'Google sign-in is temporarily unavailable. Please try again later.';
-  }
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     await _initializeGoogle;
     try {
@@ -44,6 +32,7 @@ Future<String?> startGoogleAuth() async {
   final launched = await db.auth.signInWithOAuth(
     OAuthProvider.google,
     redirectTo: Uri.base.origin,
+    queryParams: {'prompt': 'select_account'},
   );
   return launched ? null : 'Could not open Google sign-in. Please try again.';
 }

@@ -121,11 +121,9 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                       (
                         id: m.id,
                         label: m.name.trim().isEmpty ? 'Mentor' : m.name,
-                        detail: [
-                          ...m.matches(widget.topic, local),
-                          if (m.matches(widget.topic, local).isEmpty)
-                            'View profile',
-                        ].join(' · '),
+                        detail: m.matches(widget.topic, local).isEmpty
+                            ? ''
+                            : 'RECOMMENDED',
                       ),
                   ];
                   return ListView(
@@ -137,9 +135,7 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                         'Find your mentor',
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
-                      const Text(
-                        'Explore mentor profiles. Matches for your topic and time appear first.',
-                      ),
+
                       const SizedBox(height: 20),
                       if (available.isEmpty)
                         const Padding(
@@ -154,7 +150,9 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                           child: ListTile(
                             selected: option.id == selected,
                             title: Text(option.label),
-                            subtitle: Text(option.detail),
+                            subtitle: option.detail.isEmpty
+                                ? null
+                                : Text(option.detail),
                             trailing: Icon(
                               option.id == selected
                                   ? Icons.radio_button_checked
