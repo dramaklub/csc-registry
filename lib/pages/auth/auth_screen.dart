@@ -110,10 +110,10 @@ class _AuthScreenState extends State<AuthScreen>
                               TextSpan(
                                 children: [
                                   TextSpan(
-                                    text: 'SKILLS ',
+                                    text: 'THE ',
                                     style: TextStyle(color: Color(0xFFFFDE59)),
                                   ),
-                                  TextSpan(text: 'CLINIC'),
+                                  TextSpan(text: 'REGISTRY'),
                                 ],
                               ),
                               style: TextStyle(
@@ -124,7 +124,7 @@ class _AuthScreenState extends State<AuthScreen>
                             ),
                             const SizedBox(height: 22),
                             const Text(
-                              'We Learn. We Share.',
+                              'The CCE Skills Clinic app for appointments.',
                               style: TextStyle(
                                 fontSize: 16,
                                 color: Colors.white,
@@ -183,7 +183,7 @@ class _AuthScreenState extends State<AuthScreen>
                             ),
                           )
                         : const Text(
-                            'Open Skills Clinic on Android or the web to continue.',
+                            'Open The Registry on Android or the web to continue.',
                             textAlign: TextAlign.center,
                           ),
                   ),

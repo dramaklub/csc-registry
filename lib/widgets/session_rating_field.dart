@@ -49,7 +49,7 @@ class SessionRatingField extends StatelessWidget {
                       ),
                       backgroundColor: n <= (field.value ?? 0)
                           ? const Color(0xffe4d9f3)
-                          : const Color(0xfff0ecf4),
+                          : const Color(0xFFF0ECF4),
                       foregroundColor: const Color(0xff5b3f91),
                     ),
                     isSelected: n == field.value,

@@ -5,7 +5,7 @@ class ClinicLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Loading Skills Clinic',
+    label: 'Loading The Registry',
     liveRegion: true,
     child: ExcludeSemantics(
       child: Container(

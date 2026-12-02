@@ -32,16 +32,15 @@ begin
   perform set_config('request.jwt.claim.sub',outsider::text,true);
   if public.appointment_feed() <> '[]'::jsonb then raise exception 'Unrelated mentee saw appointments'; end if;
   perform set_config('request.jwt.claim.sub',rival::text,true);
-  if public.appointment_feed() @> jsonb_build_array(jsonb_build_object('id',room))
-    then raise exception 'Ineligible mentor saw open request'; end if;
-  update public.users set specialties=array[topic_name] where id=rival;
   feed := public.appointment_feed();
   if not feed @> jsonb_build_array(jsonb_build_object('id',room,'section','open'))
     or feed @> jsonb_build_array(jsonb_build_object('id',targeted))
     then raise exception 'Open or targeted eligibility failed'; end if;
   perform set_config('request.jwt.claim.sub',m::text,true);
-  if not public.appointment_feed() @> jsonb_build_array(jsonb_build_object('id',targeted,'section','requested'))
-    then raise exception 'Missing direct request'; end if;
+  feed := public.appointment_feed();
+  if not feed @> jsonb_build_array(jsonb_build_object('id',targeted,'section','requested'),
+                                   jsonb_build_object('id',room,'section','open'))
+    then raise exception 'Mentor must see both direct and open requests'; end if;
   perform public.appointment_action('claim',jsonb_build_object('appointment_id',room));
   perform set_config('request.jwt.claim.sub',rival::text,true);
   begin

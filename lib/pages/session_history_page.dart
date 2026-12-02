@@ -39,7 +39,7 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
     margin: const EdgeInsets.only(bottom: 14),
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: const Color(0xfff0ecf4),
+      color: const Color(0xFFF0ECF4),
       borderRadius: BorderRadius.circular(18),
     ),
     child: Column(

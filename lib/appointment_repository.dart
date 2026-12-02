@@ -32,6 +32,21 @@ class AppointmentRepository {
 
   Future<String> unready(String id) => act('unready', {'appointment_id': id});
 
+  Future<String?> loadMentorName(String id) async {
+    final row = await client
+        .from('users')
+        .select('first_name,last_name')
+        .eq('id', id)
+        .maybeSingle();
+    if (row == null) return null;
+    final name = [row['first_name'], row['last_name']]
+        .whereType<String>()
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .join(' ');
+    return name.isEmpty ? null : name;
+  }
+
   /// Missing rooms and rooms hidden by row-level security both return null.
   Future<AppointmentDetail?> loadDetail(String appointmentId) async {
     final row = await client.rpc<Map<String, dynamic>?>(

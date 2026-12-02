@@ -13,12 +13,14 @@ class RequestSentPage extends StatefulWidget {
     this.room,
     required this.topic,
     required this.target,
+    this.loadTargetName,
     required this.scheduled,
     required this.cancel,
   });
   final bool embedded;
   final AppointmentDetail? room;
   final String topic, target;
+  final Future<String?> Function()? loadTargetName;
   final DateTime? scheduled;
   final Future<String> Function() cancel;
   @override
@@ -26,6 +28,18 @@ class RequestSentPage extends StatefulWidget {
 }
 
 class _RequestSentPageState extends State<RequestSentPage> {
+  late final targetName = widget.loadTargetName?.call();
+
+  Widget mentorName() => targetName == null
+      ? Text(widget.target)
+      : FutureBuilder<String?>(
+          future: targetName,
+          builder: (_, snapshot) => Text(
+            snapshot.connectionState == ConnectionState.waiting
+                ? 'Loading mentor…'
+                : snapshot.data ?? 'Mentor name unavailable',
+          ),
+        );
   bool busy = false;
   Future<void> cancel() async {
     if (busy) return;
@@ -148,7 +162,7 @@ class _RequestSentPageState extends State<RequestSentPage> {
                   ),
                 ),
               Card(
-                color: const Color(0xfff0ecf4),
+                color: const Color(0xFFF0ECF4),
                 elevation: 0,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -162,7 +176,11 @@ class _RequestSentPageState extends State<RequestSentPage> {
                       const SizedBox(height: 8),
                       Text('Topic · ${r.topic}'),
                       Text('Schedule · $schedule'),
-                      Text('Target · ${widget.target}'),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Mentor'),
+                        subtitle: mentorName(),
+                      ),
                       if (r.courseCode != null)
                         Text('Course · ${r.courseCode}'),
                       if (r.professorName != null)
@@ -202,10 +220,7 @@ class _RequestSentPageState extends State<RequestSentPage> {
                       : '${MaterialLocalizations.of(context).formatMediumDate(widget.scheduled!)} · ${TimeOfDay.fromDateTime(widget.scheduled!).format(context)}',
                 ),
               ),
-              ListTile(
-                title: const Text('Target'),
-                subtitle: Text(widget.target),
-              ),
+              ListTile(title: const Text('Mentor'), subtitle: mentorName()),
             ],
           ],
         ),

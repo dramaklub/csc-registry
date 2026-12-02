@@ -104,7 +104,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               FilledButton.tonal(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
-                  backgroundColor: const Color(0xfff0ecf4),
+                  backgroundColor: const Color(0xFFF0ECF4),
                   foregroundColor: purple,
                 ),
                 onPressed: widget.edit,
@@ -133,7 +133,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xfff0ecf4),
+                  color: const Color(0xFFF0ECF4),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(

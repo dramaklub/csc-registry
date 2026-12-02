@@ -181,12 +181,14 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
           if ((r.status == AppointmentStatus.pending && viewer == r.menteeId) ||
               r.status == AppointmentStatus.cancelled) {
             return RequestSentPage(
+              key: ValueKey((r.id, r.targetMentorId)),
               embedded: true,
               room: r,
               topic: r.customTopic ?? r.topic,
-              target: r.targetMentorId == null
-                  ? 'Open to any mentor'
-                  : 'Selected mentor',
+              target: 'Open to any mentor',
+              loadTargetName: r.targetMentorId == null
+                  ? null
+                  : () => widget.repository.loadMentorName(r.targetMentorId!),
               scheduled: r.scheduledAt?.toLocal(),
               cancel: () => widget.repository.cancel(r.id),
             );

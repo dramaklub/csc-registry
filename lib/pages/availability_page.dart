@@ -91,7 +91,7 @@ class _AvailabilityState extends State<AvailabilityPage> {
                             ),
                             backgroundColor: d == day
                                 ? const Color(0xffe4d9f3)
-                                : const Color(0xfff0ecf4),
+                                : const Color(0xFFF0ECF4),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -121,7 +121,7 @@ class _AvailabilityState extends State<AvailabilityPage> {
             if ((slots[day] ?? []).isEmpty)
               const Card(
                 elevation: 0,
-                color: Color(0xfff0ecf4),
+                color: Color(0xFFF0ECF4),
                 child: ListTile(
                   contentPadding: EdgeInsets.all(16),
                   title: Text('No hours yet'),
@@ -146,7 +146,7 @@ class _AvailabilityState extends State<AvailabilityPage> {
             FilledButton.tonalIcon(
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
-                backgroundColor: const Color(0xfff0ecf4),
+                backgroundColor: const Color(0xFFF0ECF4),
                 foregroundColor: const Color(0xff5b3f91),
               ),
               onPressed: edit,

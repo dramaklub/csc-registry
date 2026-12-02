@@ -93,7 +93,7 @@ create function private.can_view(aid uuid) returns boolean language sql stable s
  select auth.uid() is not null and (private.participates(aid) or exists(
  select 1 from public.appointments a join public.users u on u.id=auth.uid() and u.role='mentor'
  where a.id=aid and
- ((a.status='pending' and (a.target_mentor_id is null or a.target_mentor_id=u.id) and (a.target_mentor_id=u.id or a.topic='Other' or a.topic=any(u.specialties)))
+ ((a.status='pending' and (a.target_mentor_id is null or a.target_mentor_id=u.id))
  or a.status in ('accepted','in_progress'))));
 $$;
 revoke all on function private.is_mentor(),private.participates(uuid),private.can_view(uuid) from public;
@@ -145,7 +145,7 @@ begin
  if not found then raise exception 'Request not found'; end if;
  select exists(select 1 from public.participating_mentors where appointment_id=aid and mentor_id=uid and is_primary) into primary_mentor;
  if action='claim' then
-  if myrole<>'mentor' or a.status<>'pending' or (a.target_mentor_id is not null and a.target_mentor_id<>uid) or (a.target_mentor_id is null and not exists(select 1 from public.users where id=uid and (a.topic='Other' or a.topic=any(specialties)))) then raise exception 'Request unavailable or not eligible'; end if;
+  if myrole<>'mentor' or a.status<>'pending' or (a.target_mentor_id is not null and a.target_mentor_id<>uid) then raise exception 'Request unavailable or not eligible'; end if;
   insert into public.participating_mentors(appointment_id,mentor_id,is_primary) values(aid,uid,true);
   update public.appointments set status='accepted' where id=aid;
  elsif action='join' then

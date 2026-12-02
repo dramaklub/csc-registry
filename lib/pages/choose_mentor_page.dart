@@ -115,7 +115,7 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                     (
                       id: null,
                       label: 'Open to any mentor',
-                      detail: 'Send to mentors who cover your topic.',
+                      detail: 'Any mentor can claim this request.',
                     ),
                     for (final m in available)
                       (

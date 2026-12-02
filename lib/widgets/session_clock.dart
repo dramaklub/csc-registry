@@ -50,7 +50,7 @@ class _SessionClockState extends State<SessionClock> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
               decoration: BoxDecoration(
-                color: const Color(0xffece5f4),
+                color: const Color(0xFFECE5F4),
                 borderRadius: BorderRadius.circular(32),
               ),
               child: Column(
@@ -76,7 +76,7 @@ class _SessionClockState extends State<SessionClock> {
                         fontSize: 72,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -2,
-                        color: Color(0xff443064),
+                        color: Color(0xFF443064),
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),

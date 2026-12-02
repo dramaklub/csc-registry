@@ -21,13 +21,16 @@ class ClinicApp extends StatelessWidget {
   const ClinicApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Skills Clinic',
+    title: 'The Registry',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
         seedColor: const Color(0xFF53179C),
-        primary: const Color(0xFF53179C),
+        primary: const Color(0xFF5B3F91),
+        onPrimary: Colors.white,
+        secondaryContainer: const Color(0xFFEEE7F5),
+        onSecondaryContainer: const Color(0xFF513878),
         surface: const Color(0xFFF8F8F8),
       ),
       scaffoldBackgroundColor: const Color(0xFFF8F8F8),
@@ -36,9 +39,7 @@ class ClinicApp extends StatelessWidget {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFF5B3F91),
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFFB9B0CC),
+          disabledBackgroundColor: const Color(0xFFE3DDE9),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),

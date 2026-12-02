@@ -1,11 +1,11 @@
 {
-    "name": "theregistry",
-    "short_name": "theregistry",
+    "name": "The Registry",
+    "short_name": "The Registry",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FAF9F6",
+    "theme_color": "#53179C",
+    "description": "The CCE Skills Clinic app for appointments.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

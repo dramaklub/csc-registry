@@ -19,8 +19,8 @@ begin
   where u.id=new.mentee_id
     or exists(select 1 from public.participating_mentors p where p.appointment_id=new.id and p.mentor_id=u.id)
     or (u.role='mentor' and (
-      (new.status='pending' and (new.target_mentor_id=u.id or (new.target_mentor_id is null and (new.topic='Other' or new.topic=any(u.specialties)))))
-      or (previous.status='pending' and (previous.target_mentor_id=u.id or (previous.target_mentor_id is null and (previous.topic='Other' or previous.topic=any(u.specialties)))))
+      (new.status='pending' and (new.target_mentor_id=u.id or new.target_mentor_id is null))
+      or (previous.status='pending' and (previous.target_mentor_id=u.id or previous.target_mentor_id is null))
     ))
   order by u.id
   on conflict(user_id) do update set changed_at=excluded.changed_at;

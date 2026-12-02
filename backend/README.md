@@ -1,7 +1,7 @@
 # Backend and authentication foundation
 
 For a fresh Supabase project, apply `clinic_foundation.sql`,
-`appointment_feed.sql`, `request_reads.sql`, `session_history.sql`, `profile_setup.sql`, `appointment_updates.sql`, `profile_links_feedback.sql`, and `session_clock.sql` in order.
+`appointment_feed.sql`, `request_reads.sql`, `session_history.sql`, `profile_setup.sql`, `appointment_updates.sql`, `profile_links_feedback.sql`, `session_clock.sql`, and `open_mentor_requests.sql` in order.
 Then run the `verify_*.sql` transaction scripts.
 
 Project: CCE Skills Clinic
