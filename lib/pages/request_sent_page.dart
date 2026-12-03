@@ -43,22 +43,12 @@ class _RequestSentPageState extends State<RequestSentPage> {
   bool busy = false;
   Future<void> cancel() async {
     if (busy) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Cancel this request?'),
-        content: Text('“${widget.topic}” will appear as cancelled in history.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Keep request'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Cancel request'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmClinicAction(
+      context,
+      title: 'Cancel this request?',
+      message: '${widget.topic} will appear as cancelled in history.',
+      dismissLabel: 'Keep request',
+      confirmLabel: 'Cancel request',
     );
     if (!mounted || confirmed != true) return;
     setState(() => busy = true);

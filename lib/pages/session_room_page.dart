@@ -39,31 +39,12 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
     super.dispose();
   }
 
+  final notesDraft = SessionNotesDraft();
   bool ending = false;
   Future<void> endSession(AppointmentDetail r) async {
     if (ending) return;
     ending = true;
     try {
-      final proceed = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: const Text('Wrap up this session?'),
-          content: const Text(
-            'Add your shared notes and rating. The session stays open until you confirm and save.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Stay in room'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Continue to notes'),
-            ),
-          ],
-        ),
-      );
-      if (!mounted || proceed != true) return;
       final repo = widget.repository;
       var announced = false;
       try {
@@ -79,7 +60,9 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
       if (!mounted) return;
       final finished = await Navigator.push<bool>(
         context,
-        MaterialPageRoute(builder: (_) => CompleteSessionPage(repo, r)),
+        MaterialPageRoute(
+          builder: (_) => CompleteSessionPage(repo, r, draft: notesDraft),
+        ),
       );
       if (finished != true && announced) {
         await repo.client.rpc(

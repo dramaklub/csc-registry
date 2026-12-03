@@ -25,9 +25,9 @@ void main() {
         find.text('Your mentor has started the session notes.'),
         findsOneWidget,
       );
-      expect(find.text('Swipe up to end'), findsNothing);
+      expect(find.text('Swipe up for notes'), findsNothing);
       await tester.pumpWidget(room(true));
-      await tester.drag(find.text('Swipe up to end'), const Offset(0, -90));
+      await tester.dragFrom(const Offset(40, 550), const Offset(0, -90));
       expect(endings, 1);
       await tester.pumpWidget(const SizedBox());
     },

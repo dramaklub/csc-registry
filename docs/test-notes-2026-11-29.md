@@ -28,3 +28,8 @@ Reported from the Chrome mentor and Android mentee walkthrough. The core flow ge
 - **Request details.** Align the yellow STAR program badge to the right. Use consistent typography and predictable label/value columns across requests and history. The STAR badge is separate from the five-star rating input.
 - **Session room.** Carry the original request information into the confirmed room. Keep it collapsed by default behind a clearly labeled details toggle so readiness stays prominent.
 - **Visual references in the chat.** Chrome sign-in prompt, Requested you / Web development request details, and the two-participant session room. Preserve the existing Expressive palette during revisions.
+
+## December 3 follow-up after Chapter 3 documentation
+
+- Reproduce the Active rooms list failing to update on the other device after a mentor claims a request. Verify both roles without manual refresh.
+- Consider replacing Recent history on mentee Home with Active rooms. Keep the separate History tab. Review placement against the upcoming Figma redesign.
