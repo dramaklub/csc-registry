@@ -1,3 +1,4 @@
+import '../../widgets/clinic_connection.dart';
 import '../../widgets/clinic_feedback.dart';
 import 'package:flutter/material.dart';
 
@@ -30,6 +31,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   }
 
   Future<void> submit() async {
+    if (!allowOnlineSubmit(context)) return;
     if (busy || !form.currentState!.validate()) return;
     setState(() => busy = true);
     try {

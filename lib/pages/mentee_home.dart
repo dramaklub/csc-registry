@@ -1,3 +1,5 @@
+import '../widgets/session_row_trailing.dart';
+import '../widgets/confirmed_session_row.dart';
 import '../widgets/history_tile.dart';
 import '../widgets/request_summary_header.dart';
 
@@ -104,15 +106,12 @@ class _MenteeHomeState extends State<MenteeHome> {
               child: StreamBuilder<AppointmentFeed>(
                 stream: feed,
                 builder: (context, snapshot) {
-                  final active =
-                      snapshot.data?.items
-                          .where(
-                            (a) =>
-                                a.section == AppointmentSection.pending ||
-                                a.section == AppointmentSection.active,
-                          )
-                          .toList() ??
-                      [];
+                  final pending =
+                      snapshot.data?.section(AppointmentSection.pending) ??
+                      const <AppointmentSummary>[];
+                  final rooms =
+                      snapshot.data?.section(AppointmentSection.active) ??
+                      const <AppointmentSummary>[];
                   final history =
                       (snapshot.data
                           ?.section(AppointmentSection.history)
@@ -148,17 +147,9 @@ class _MenteeHomeState extends State<MenteeHome> {
                         RequestSummaryHeader(
                           historyOnly ? 'History' : 'Mentorship\nRequests',
                           snapshot.hasData && !snapshot.hasError
-                              ? (historyOnly ? history.length : active.length)
+                              ? (historyOnly ? history.length : pending.length)
                               : null,
                         ),
-                        if (historyOnly)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 8),
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: Text('Latest first'),
-                            ),
-                          ),
                       ],
                       const SizedBox(height: 20),
                       if (snapshot.hasError) ...[
@@ -175,12 +166,23 @@ class _MenteeHomeState extends State<MenteeHome> {
                         const FeedSkeleton()
                       else ...[
                         if (!historyOnly) ...[
-                          if (active.isEmpty) const Text('No active requests.'),
-                          for (final item in active)
+                          if (pending.isEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xfff5efd0),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text('No pending requests yet.'),
+                            ),
+                          for (final item in pending)
                             _RequestCard(item: item, openRoom: widget.openRoom),
                           const SizedBox(height: 18),
                           const Text(
-                            'Recent history',
+                            'Active rooms',
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
@@ -188,19 +190,20 @@ class _MenteeHomeState extends State<MenteeHome> {
                             ),
                           ),
                           const SizedBox(height: 12),
+                          if (rooms.isEmpty) const Text('No active rooms.'),
+                          for (final item in rooms)
+                            _RequestCard(item: item, openRoom: widget.openRoom),
                         ],
                         if (history.isEmpty && historyOnly)
                           const EmptyHistory(),
-                        if (history.isEmpty && !historyOnly)
-                          const Text('No past sessions yet.'),
-                        for (final item
-                            in historyOnly ? history : history.take(3))
-                          HistoryTile(
-                            item,
-                            onTap: widget.openHistory != null
-                                ? () => widget.openHistory!(item)
-                                : null,
-                          ),
+                        if (historyOnly)
+                          for (final item in history)
+                            HistoryTile(
+                              item,
+                              onTap: widget.openHistory != null
+                                  ? () => widget.openHistory!(item)
+                                  : null,
+                            ),
                       ],
                     ],
                   );
@@ -233,6 +236,15 @@ class _RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final when = item.scheduledAt?.toLocal();
+    if (item.section == AppointmentSection.active)
+      return ConfirmedSessionRow(
+        item,
+        mentor: false,
+        when: when == null
+            ? 'ASAP'
+            : '${_date(context, when)} · ${TimeOfDay.fromDateTime(when).format(context)}',
+        onTap: openRoom == null ? null : () => openRoom!(item.id),
+      );
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       elevation: 0,
@@ -254,20 +266,7 @@ class _RequestCard extends StatelessWidget {
               'ASAP',
           ].join(' · '),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (item.isStar == true)
-              const Chip(
-                visualDensity: VisualDensity.compact,
-                avatar: Icon(Icons.star, size: 14),
-                label: Text('STAR'),
-                side: BorderSide.none,
-                backgroundColor: Color(0xfff8d664),
-              ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
+        trailing: SessionRowTrailing(star: item.isStar == true),
       ),
     );
   }

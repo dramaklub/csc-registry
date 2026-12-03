@@ -7,7 +7,7 @@ import '../appointment_detail.dart';
 import 'package:flutter/material.dart';
 
 import '../clinic_client.dart';
-import '../appointment_repository.dart';
+import '../profile_options.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
 
@@ -76,14 +76,13 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
         row['end_minute'] as int,
       ));
     }
-    final topics = await AppointmentRepository(db).loadTopics();
     final day = widget.addDay;
     if (day != null && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) editAvailability(day);
       });
     }
-    return topics;
+    return {...expertiseOptions.keys, ...selected}.toList();
   }
 
   Future<void> save() async {
@@ -155,12 +154,39 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     }
   }
 
+  Widget fieldPair(Widget firstField, Widget secondField) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 300 ||
+          MediaQuery.textScalerOf(context).scale(16) > 21) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [firstField, const SizedBox(height: 12), secondField],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: firstField),
+          const SizedBox(width: 12),
+          Expanded(child: secondField),
+        ],
+      );
+    },
+  );
+
+  Widget labeledField(String label, Widget field) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 8),
+      field,
+    ],
+  );
   Widget section(String title, List<Widget> fields) => Container(
-    margin: const EdgeInsets.only(bottom: 16),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: const Color(0xfff1edf5),
-      borderRadius: BorderRadius.circular(20),
+    margin: const EdgeInsets.only(bottom: 24),
+    padding: const EdgeInsets.only(bottom: 20),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Color(0xffe6e1ea))),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -257,26 +283,26 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                       padding: const EdgeInsets.all(20),
                       children: [
                         section('Personal Info', [
-                          const Text(
-                            'First name',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          TextFormField(
-                            initialValue: first,
-                            decoration: decoration('First name'),
-                            validator: (v) => (v ?? '').trim().isEmpty
-                                ? 'Enter your first name'
-                                : null,
-                            onChanged: (v) => first = v,
-                          ),
-                          const Text(
-                            'Last name',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          TextFormField(
-                            initialValue: last,
-                            decoration: decoration('Last name'),
-                            onChanged: (v) => last = v,
+                          fieldPair(
+                            labeledField(
+                              'First name',
+                              TextFormField(
+                                initialValue: first,
+                                decoration: decoration('First name'),
+                                validator: (v) => (v ?? '').trim().isEmpty
+                                    ? 'Enter your first name'
+                                    : null,
+                                onChanged: (v) => first = v,
+                              ),
+                            ),
+                            labeledField(
+                              'Last name',
+                              TextFormField(
+                                initialValue: last,
+                                decoration: decoration('Last name'),
+                                onChanged: (v) => last = v,
+                              ),
+                            ),
                           ),
                           const Text(
                             'Short bio (optional)',
@@ -290,30 +316,30 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                           ),
                         ]),
                         section('Studies', [
-                          const Text(
-                            'Course or program',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          TextFormField(
-                            initialValue: course,
-                            decoration: decoration('Course or program'),
-                            onChanged: (v) => course = v,
-                          ),
-                          const Text(
-                            'Year level',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          DropdownButtonFormField<int>(
-                            initialValue: year,
-                            decoration: decoration('Year level'),
-                            items: [
-                              for (int i = 1; i <= 8; i++)
-                                DropdownMenuItem(
-                                  value: i,
-                                  child: Text('Year $i'),
-                                ),
-                            ],
-                            onChanged: (v) => year = v,
+                          fieldPair(
+                            labeledField(
+                              'Course or program',
+                              TextFormField(
+                                initialValue: course,
+                                decoration: decoration('Course or program'),
+                                onChanged: (v) => course = v,
+                              ),
+                            ),
+                            labeledField(
+                              'Year level',
+                              DropdownButtonFormField<int>(
+                                initialValue: year?.clamp(1, 5),
+                                decoration: decoration('Year level'),
+                                items: [
+                                  for (int i = 1; i <= 5; i++)
+                                    DropdownMenuItem(
+                                      value: i,
+                                      child: Text(yearLabel(i)),
+                                    ),
+                                ],
+                                onChanged: (v) => year = v,
+                              ),
+                            ),
                           ),
                         ]),
                         section('Links', [
@@ -347,7 +373,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                                   (t) => t != 'Other',
                                 ))
                                   FilterChip(
-                                    label: Text(t),
+                                    label: Text(expertiseOptions[t] ?? t),
                                     selected: selected.contains(t),
                                     side: BorderSide.none,
                                     onSelected: (v) => setState(() {

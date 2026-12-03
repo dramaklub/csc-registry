@@ -1,3 +1,5 @@
+import '../widgets/session_row_trailing.dart';
+import '../widgets/confirmed_session_row.dart';
 import '../widgets/history_tile.dart';
 import 'session_history_page.dart';
 
@@ -40,7 +42,12 @@ class _MentorLobbyState extends State<MentorLobby> {
       context,
       MaterialPageRoute(
         builder: (_) => item.status == AppointmentStatus.completed
-            ? SessionHistoryPage(widget.repository, item.id, item.topic)
+            ? SessionHistoryPage(
+                widget.repository,
+                item.id,
+                item.topic,
+                mentor: true,
+              )
             : item.section == AppointmentSection.active ||
                   item.status == AppointmentStatus.cancelled
             ? SessionRoomPage(widget.repository, item.id)
@@ -87,20 +94,7 @@ class _MentorLobbyState extends State<MentorLobby> {
               ? const TextStyle(color: Color(0xFF812D40))
               : null,
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (item.isStar == true)
-              const Chip(
-                visualDensity: VisualDensity.compact,
-                avatar: Icon(Icons.star, size: 14),
-                label: Text('STAR'),
-                side: BorderSide.none,
-                backgroundColor: Color(0xfff8d664),
-              ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
+        trailing: SessionRowTrailing(star: item.isStar == true),
       ),
     ),
   );
@@ -202,14 +196,6 @@ class _MentorLobbyState extends State<MentorLobby> {
                         tab == 1 ? 'History' : 'Eligible\nRequests',
                         items.length,
                       ),
-                      if (tab == 1)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: Text('Latest first'),
-                          ),
-                        ),
                     ],
                     if (tab == 0) ...[
                       const SizedBox(height: 12),
@@ -272,7 +258,14 @@ class _MentorLobbyState extends State<MentorLobby> {
                       ),
                       const SizedBox(height: 10),
                       if (active.isEmpty) const Text('No active rooms.'),
-                      ...active.map(card),
+                      ...active.map(
+                        (item) => ConfirmedSessionRow(
+                          item,
+                          mentor: true,
+                          when: clinicTime(context, item.scheduledAt),
+                          onTap: () => open(item),
+                        ),
+                      ),
                     ],
                   ],
                 ),

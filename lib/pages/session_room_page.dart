@@ -73,8 +73,12 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) =>
-                SessionHistoryPage(repo, r.id, r.customTopic ?? r.topic),
+            builder: (_) => SessionHistoryPage(
+              repo,
+              r.id,
+              r.customTopic ?? r.topic,
+              mentor: true,
+            ),
           ),
         );
       }
@@ -204,11 +208,10 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Card(
-                color: const Color(0xFFEEE7F5),
-                elevation: 0,
+              Padding(
+                padding: EdgeInsets.zero,
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -236,17 +239,17 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                   ),
                 ),
               ),
-              Card(
-                color: const Color(0xFFF0ECF4),
-                elevation: 0,
+              Padding(
+                padding: EdgeInsets.zero,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    const Divider(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                       child: Text(
-                        'Participants',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        'Participants · ${[r.menteeReady, r.mentorReady].where((ready) => ready).length} of 2 ready',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                     for (final entry in [
@@ -266,6 +269,7 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                       ),
                     ])
                       ListTile(
+                        contentPadding: EdgeInsets.zero,
                         title: Text(entry.$1),
                         subtitle: Text(entry.$4 ? 'Mentor' : 'Mentee'),
                         onTap: entry.$3 == null
@@ -316,6 +320,7 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                         widget.repository,
                         r.id,
                         r.customTopic ?? r.topic,
+                        mentor: viewer != r.menteeId,
                       ),
                     ),
                   ),

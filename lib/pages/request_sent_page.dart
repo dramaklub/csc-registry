@@ -1,3 +1,4 @@
+import '../widgets/session_outcome_banner.dart';
 import '../appointment_detail.dart';
 import '../appointment_feed.dart';
 import 'participant_profile_page.dart';
@@ -115,16 +116,13 @@ class _RequestSentPageState extends State<RequestSentPage> {
           padding: const EdgeInsets.all(20),
           children: [
             if (widget.room case final r?) ...[
-              Text(
-                r.status == AppointmentStatus.cancelled
-                    ? 'Cancelled'
-                    : '◷ Pending',
-                style: TextStyle(
-                  color: r.status == AppointmentStatus.cancelled
-                      ? const Color(0xffa83e50)
-                      : const Color(0xff5b3f91),
+              if (r.status == AppointmentStatus.cancelled)
+                const SessionOutcomeBanner(cancelled: true)
+              else
+                const Text(
+                  '◷ Pending',
+                  style: TextStyle(color: Color(0xff5b3f91)),
                 ),
-              ),
               const SizedBox(height: 16),
               Text(
                 widget.topic,

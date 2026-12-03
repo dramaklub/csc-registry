@@ -6,6 +6,7 @@ import 'profile_photo.dart';
 import 'package:flutter/material.dart';
 
 import '../appointment_detail.dart';
+import '../profile_options.dart';
 
 class ProfileOverview extends StatefulWidget {
   const ProfileOverview({
@@ -53,7 +54,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
         .join();
     final studies = [
       if (p.course.isNotEmpty) p.course,
-      if (p.year != null) 'Year ${p.year}',
+      if (p.year != null) yearLabel(p.year!),
     ].join(' · ');
     final heading = Theme.of(context).textTheme.titleMedium
         ?.copyWith(fontWeight: FontWeight.w700);
@@ -72,16 +73,6 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               ),
             ),
             const SizedBox(height: 14),
-            Text(
-              widget.mentor ? 'PEER MENTOR' : 'MENTEE',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: purple,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 6),
             Text(
               name,
               textAlign: TextAlign.center,
@@ -123,7 +114,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                   children: [
                     for (final t in p.specialties)
                       Chip(
-                        label: Text(t, softWrap: true),
+                        label: Text(expertiseOptions[t] ?? t, softWrap: true),
                         backgroundColor: lavender,
                         side: BorderSide.none,
                       ),

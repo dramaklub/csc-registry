@@ -1,3 +1,4 @@
+import '../widgets/clinic_connection.dart';
 import 'mentor_preview.dart';
 
 import 'package:flutter/material.dart';
@@ -41,6 +42,7 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
   bool busy = false;
 
   Future<void> submit(String target) async {
+    if (!allowOnlineSubmit(context)) return;
     if (busy) return;
     setState(() => busy = true);
     try {

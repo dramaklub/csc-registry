@@ -1,3 +1,5 @@
+import 'session_row_trailing.dart';
+
 import 'package:flutter/material.dart';
 
 import '../appointment_feed.dart';
@@ -26,84 +28,60 @@ class HistoryTile extends StatelessWidget {
       'NOV',
       'DEC',
     ][date.month - 1];
-    return Card(
-      color: const Color(0xffefeeeb),
-      elevation: 0,
-      clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
+    final person = mentor ? item.menteeName : item.mentorName;
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          onTap: onTap,
+          leading: Container(
+            width: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xffefecf4),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  date.day.toString().padLeft(2, '0'),
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: ink,
+                  ),
+                ),
+                Text(month, style: TextStyle(fontSize: 11, color: ink)),
+              ],
+            ),
+          ),
+          title: Text(
+            item.topic,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 48,
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xffe3e2df),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      date.day.toString().padLeft(2, '0'),
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: ink,
-                      ),
-                    ),
-                    Text(month, style: TextStyle(fontSize: 11, color: ink)),
-                  ],
+              if (person != null && person.trim().isNotEmpty) Text(person),
+              Text(
+                cancelled ? 'Cancelled' : '✓ Completed',
+                style: TextStyle(
+                  color: cancelled ? ink : const Color(0xff216344),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.topic,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    Text(mentor ? item.menteeName : item.mentorName ?? ''),
-                  ],
+              if (!cancelled)
+                Text(
+                  item.feedbackSubmitted
+                      ? 'Feedback received'
+                      : 'Pending feedback',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 90,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (item.isStar == true)
-                      const Chip(
-                        label: Text('STAR'),
-                        backgroundColor: Color(0xffffdf78),
-                        side: BorderSide.none,
-                      ),
-                    Text(
-                      cancelled ? 'Cancelled' : '✓ Completed',
-                      style: TextStyle(color: ink, fontSize: 12),
-                    ),
-                    if (!cancelled)
-                      Text(
-                        item.feedbackSubmitted
-                            ? 'Feedback received'
-                            : 'Pending feedback',
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                  ],
-                ),
-              ),
             ],
           ),
+          trailing: SessionRowTrailing(star: item.isStar == true),
         ),
-      ),
+        const Divider(height: 24, color: Color(0xffe6e1ea)),
+      ],
     );
   }
 }

@@ -35,36 +35,12 @@ class SessionRatingField extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            for (int n = 1; n <= 5; n++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: IconButton.filledTonal(
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(48, 56),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      backgroundColor: n <= (field.value ?? 0)
-                          ? const Color(0xffe4d9f3)
-                          : const Color(0xFFF0ECF4),
-                      foregroundColor: const Color(0xff5b3f91),
-                    ),
-                    isSelected: n == field.value,
-                    tooltip: '$n of 5',
-                    onPressed: () {
-                      field.didChange(n);
-                      onChanged(n);
-                    },
-                    icon: Icon(
-                      n <= (field.value ?? 0) ? Icons.star : Icons.star_border,
-                    ),
-                  ),
-                ),
-              ),
-          ],
+        SessionRatingStars(
+          value: field.value,
+          onChanged: (n) {
+            field.didChange(n);
+            onChanged(n);
+          },
         ),
         const SizedBox(height: 6),
         if (field.hasError)
@@ -81,4 +57,53 @@ class SessionRatingField extends StatelessWidget {
       ],
     ),
   );
+}
+
+class SessionRatingStars extends StatelessWidget {
+  const SessionRatingStars({super.key, required this.value, this.onChanged});
+  final int? value;
+  final ValueChanged<int>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final stars = Row(
+      children: [
+        for (int n = 1; n <= 5; n++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: IconButton.filledTonal(
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(48, 56),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  backgroundColor: n <= (value ?? 0)
+                      ? const Color(0xffe4d9f3)
+                      : const Color(0xFFF0ECF4),
+                  foregroundColor: const Color(0xff5b3f91),
+                  disabledForegroundColor: const Color(0xff5b3f91),
+                  disabledBackgroundColor: n <= (value ?? 0)
+                      ? const Color(0xffe4d9f3)
+                      : const Color(0xFFF0ECF4),
+                ),
+                isSelected: n == value,
+                tooltip: '$n of 5',
+                onPressed: onChanged == null
+                    ? null
+                    : () {
+                        onChanged!(n);
+                      },
+                icon: Icon(n <= (value ?? 0) ? Icons.star : Icons.star_border),
+              ),
+            ),
+          ),
+      ],
+    );
+    if (onChanged != null) return stars;
+    return Semantics(
+      label: '$value of 5',
+      child: ExcludeSemantics(child: IgnorePointer(child: stars)),
+    );
+  }
 }

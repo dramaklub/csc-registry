@@ -1,3 +1,6 @@
+import '../widgets/clinic_connection.dart';
+import '../widgets/session_outcome_banner.dart';
+
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'participant_profile_page.dart';
@@ -14,7 +17,14 @@ import '../widgets/clinic_feedback.dart';
 import '../widgets/session_rating_field.dart';
 
 class SessionHistoryPage extends StatefulWidget {
-  const SessionHistoryPage(this.repository, this.id, this.topic, {super.key});
+  const SessionHistoryPage(
+    this.repository,
+    this.id,
+    this.topic, {
+    super.key,
+    this.mentor = false,
+  });
+  final bool mentor;
   final AppointmentRepository repository;
   final String id, topic;
   @override
@@ -36,11 +46,10 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
   bool feedbackOpen = false;
   late final detail = widget.repository.loadDetail(widget.id);
   Widget panel(String title, Widget body) => Container(
-    margin: const EdgeInsets.only(bottom: 14),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: const Color(0xFFF0ECF4),
-      borderRadius: BorderRadius.circular(18),
+    margin: const EdgeInsets.only(bottom: 24),
+    padding: const EdgeInsets.only(bottom: 20),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Color(0xffe6e1ea))),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,6 +66,7 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
   bool saving = false;
   void reload() => refresh.add(null);
   Future<void> submit() async {
+    if (!allowOnlineSubmit(context)) return;
     if (saving || !form.currentState!.validate()) return;
     setState(() => saving = true);
     try {
@@ -140,8 +150,7 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                   child: ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
-                      const Text('✓ Completed'),
-                      const SizedBox(height: 14),
+                      const SessionOutcomeBanner(cancelled: false),
 
                       const SizedBox(height: 20),
                       FutureBuilder<AppointmentDetail?>(
@@ -196,83 +205,89 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                                   ),
                                 ),
                               const SizedBox(height: 20),
-                              if (!feedbackOpen) Text(
-                                'Participants',
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              if (!feedbackOpen) Column(
-                                children: [
-                                  for (final p in [
-                                    for (final m in r.mentors)
-                                      (m.id, m.name, true),
-                                    (r.menteeId, r.menteeName, false),
-                                  ])
-                                    ListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      leading: CircleAvatar(
-                                        backgroundColor: const Color(
-                                          0xff5b3f91,
+                              if (!feedbackOpen)
+                                Text(
+                                  'Participants',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                              if (!feedbackOpen)
+                                Column(
+                                  children: [
+                                    for (final p in [
+                                      for (final m in r.mentors)
+                                        (m.id, m.name, true),
+                                      (r.menteeId, r.menteeName, false),
+                                    ])
+                                      ListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: CircleAvatar(
+                                          backgroundColor: const Color(
+                                            0xff5b3f91,
+                                          ),
+                                          foregroundColor: Colors.white,
+                                          child: Text(
+                                            p.$2
+                                                .trim()
+                                                .split(RegExp(r'\s+'))
+                                                .where((s) => s.isNotEmpty)
+                                                .take(2)
+                                                .map(
+                                                  (s) => s.characters.first
+                                                      .toUpperCase(),
+                                                )
+                                                .join(),
+                                          ),
                                         ),
-                                        foregroundColor: Colors.white,
-                                        child: Text(
-                                          p.$2
-                                              .trim()
-                                              .split(RegExp(r'\s+'))
-                                              .where((s) => s.isNotEmpty)
-                                              .take(2)
-                                              .map(
-                                                (s) => s.characters.first
-                                                    .toUpperCase(),
-                                              )
-                                              .join(),
+                                        title: Text(p.$2),
+                                        subtitle: Text(
+                                          p.$3 ? 'Mentor' : 'Mentee',
+                                        ),
+                                        trailing: const Icon(
+                                          Icons.chevron_right,
+                                        ),
+                                        onTap: () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                ParticipantProfilePage(
+                                                  p.$1,
+                                                  mentor: p.$3,
+                                                ),
+                                          ),
                                         ),
                                       ),
-                                      title: Text(p.$2),
-                                      subtitle: Text(
-                                        p.$3 ? 'Mentor' : 'Mentee',
-                                      ),
-                                      trailing: const Icon(Icons.chevron_right),
-                                      onTap: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              ParticipantProfilePage(
-                                                p.$1,
-                                                mentor: p.$3,
-                                              ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                                  ],
+                                ),
                               const SizedBox(height: 14),
                             ],
                           );
                         },
                       ),
-                      panel('Shared notes', SelectableText(h.sharedNotes)),
-                      if (!feedbackOpen && (h.isStar == true || h.remedialScore != null))
+                      panel('Mentor’s notes', SelectableText(h.sharedNotes)),
+                      if (!feedbackOpen &&
+                          (h.isStar == true || h.remedialScore != null))
                         panel(
                           'Remedial score · STAR',
                           Text(h.remedialScore ?? 'Not recorded'),
                         ),
-                      if (!feedbackOpen) panel(
-                        'Shared feedback',
-                        Text(
-                          h.feedbackSubmitted
-                              ? h.feedbackNotes ??
-                                    'Submitted without a comment.'
-                              : 'Pending mentee feedback',
+                      if (!feedbackOpen)
+                        panel(
+                          widget.mentor ? 'Mentee’s notes' : 'Your notes',
+                          Text(
+                            h.feedbackSubmitted
+                                ? h.feedbackNotes ??
+                                      'Submitted without a comment.'
+                                : 'Pending mentee feedback',
+                          ),
                         ),
-                      ),
                       if (!feedbackOpen)
                         panel(
                           'Your rating · Private',
-                          Text(
-                            h.ownRating == null
-                                ? 'Not submitted'
-                                : '${h.ownRating} of 5',
-                          ),
+                          h.ownRating == null
+                              ? const Text('Not submitted')
+                              : SessionRatingStars(value: h.ownRating),
                         ),
                       if (h.canLeaveFeedback && feedbackOpen)
                         Form(
@@ -291,7 +306,7 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                                 TextFormField(
                                   initialValue: comment,
                                   decoration: const InputDecoration(
-                                    labelText: 'Shared feedback (optional)',
+                                    labelText: 'Your notes (optional)',
                                   ),
                                   minLines: 2,
                                   maxLines: 6,

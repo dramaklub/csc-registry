@@ -1,3 +1,4 @@
+import '../widgets/clinic_connection.dart';
 import 'package:flutter/material.dart';
 
 import '../appointment_detail.dart';
@@ -36,6 +37,7 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
 
   bool saving = false;
   Future<void> finish() async {
+    if (!allowOnlineSubmit(context)) return;
     if (saving || !form.currentState!.validate()) return;
     final confirmed = await confirmClinicAction(
       context,
@@ -45,6 +47,7 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
       confirmLabel: 'End session',
     );
     if (!mounted || confirmed != true || saving) return;
+    if (!allowOnlineSubmit(context)) return;
     setState(() => saving = true);
     try {
       await widget.repository.finalize(
@@ -128,7 +131,7 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(),
-                    labelText: 'Shared notes',
+                    labelText: 'Mentor’s notes',
                     helperText: 'Both participants can read these in History.',
                   ),
                   minLines: 3,

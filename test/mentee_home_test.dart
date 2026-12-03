@@ -11,12 +11,20 @@ void main() {
     tester.view.physicalSize = const Size(360, 740);
     addTearDown(tester.view.reset);
     final feed = AppointmentFeed.fromJson([
-      for (final status in ['pending', 'completed'])
+      for (final status in ['pending', 'accepted', 'completed'])
         {
           'id': status,
           'status': status,
-          'topic': status == 'pending' ? 'Algebra' : 'Databases',
-          'section': status == 'pending' ? 'pending' : 'history',
+          'topic': switch (status) {
+            'pending' => 'Algebra',
+            'accepted' => 'Networking',
+            _ => 'Databases',
+          },
+          'section': switch (status) {
+            'pending' => 'pending',
+            'accepted' => 'active',
+            _ => 'history',
+          },
           'mentee_name': 'Sam',
           'created_at': '2026-11-23T12:00:00Z',
           'mentor_ready': false,
@@ -36,6 +44,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('01'), findsOneWidget);
     expect(find.text('Algebra'), findsOneWidget);
+    expect(find.text('Active rooms'), findsOneWidget);
+    expect(find.text('Networking'), findsOneWidget);
+    expect(find.text('Databases'), findsNothing);
     expect(
       tester
           .widget<FilledButton>(

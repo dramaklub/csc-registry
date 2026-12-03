@@ -1,4 +1,5 @@
 import 'widgets/clinic_feedback.dart';
+import 'widgets/clinic_connection.dart';
 
 import 'package:flutter/material.dart';
 
@@ -52,6 +53,7 @@ class ClinicApp extends StatelessWidget {
       ),
     ),
     home: const _AuthGate(),
+    builder: (_, child) => ClinicConnection(child: child!),
   );
 }
 
