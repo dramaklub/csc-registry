@@ -1,4 +1,6 @@
 import '../session_notifications.dart';
+import '../request_push.dart';
+import 'mentor_request_page.dart';
 
 import 'package:flutter/services.dart';
 
@@ -29,6 +31,7 @@ class _AccountHomeState extends State<AccountHome> {
   RequestDraft draft = RequestDraft();
   String? updatedName;
   bool signingOut = false;
+  final push = RequestPush();
   @override
   void initState() {
     super.initState();
@@ -40,6 +43,10 @@ class _AccountHomeState extends State<AccountHome> {
         }
       });
       readNotification();
+      push.start(db.auth.currentUser!.id, openRequest, (text) {
+        if (mounted && !signingOut)
+          showClinicToast(context, text, kind: ToastKind.notice);
+      });
     }
   }
 
@@ -51,6 +58,32 @@ class _AccountHomeState extends State<AccountHome> {
       if (id != null) openNotification(id);
     } on MissingPluginException {
       return;
+    }
+  }
+
+  Future<void> openRequest(String id) async {
+    final repo = AppointmentRepository(db);
+    try {
+      final feed = await repo.loadFeed();
+      if (!mounted || signingOut) return;
+      final item = feed.items.where((r) => r.id == id).firstOrNull;
+      if (item == null) {
+        showClinicToast(context, 'This request is no longer available.');
+      } else if (item.section == AppointmentSection.requested ||
+          item.section == AppointmentSection.open) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => MentorRequestPage(repo, item)),
+        );
+      } else {
+        openNotification(id);
+      }
+    } catch (_) {
+      if (mounted)
+        showClinicToast(
+          context,
+          'Could not open this request. Check your connection.',
+        );
     }
   }
 
@@ -70,6 +103,7 @@ class _AccountHomeState extends State<AccountHome> {
 
   @override
   void dispose() {
+    push.dispose();
     if (SessionNotifications.supported) {
       SessionNotifications.channel.setMethodCallHandler(null);
     }
@@ -95,6 +129,7 @@ class _AccountHomeState extends State<AccountHome> {
     try {
       await WidgetsBinding.instance.endOfFrame;
       await Future<void>.delayed(const Duration(milliseconds: 550));
+      await push.unregister();
       await db.auth.signOut();
       await SessionNotifications.sync([]);
     } catch (_) {

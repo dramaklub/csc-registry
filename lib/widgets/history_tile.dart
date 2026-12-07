@@ -13,7 +13,7 @@ class HistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final date = (item.scheduledAt ?? item.createdAt).toLocal();
     final cancelled = item.status == AppointmentStatus.cancelled;
-    final ink = cancelled ? const Color(0xffa83e50) : const Color(0xff29262c);
+    final ink = cancelled ? const Color(0xffa83e50) : const Color(0xff216344);
     final month = const [
       'JAN',
       'FEB',
@@ -37,7 +37,9 @@ class HistoryTile extends StatelessWidget {
           leading: Container(
             width: 48,
             decoration: BoxDecoration(
-              color: const Color(0xffefecf4),
+              color: cancelled
+                  ? const Color(0xfff9dfe0)
+                  : const Color(0xffdaefdf),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Column(
@@ -57,25 +59,20 @@ class HistoryTile extends StatelessWidget {
           ),
           title: Text(
             item.topic,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontFamily: 'Nunito',
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+            ),
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (person != null && person.trim().isNotEmpty) Text(person),
               Text(
-                cancelled ? 'Cancelled' : '✓ Completed',
-                style: TextStyle(
-                  color: cancelled ? ink : const Color(0xff216344),
-                ),
+                cancelled ? 'Cancelled' : 'Completed',
+                style: TextStyle(color: ink),
               ),
-              if (!cancelled)
-                Text(
-                  item.feedbackSubmitted
-                      ? 'Feedback received'
-                      : 'Pending feedback',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
             ],
           ),
           trailing: SessionRowTrailing(star: item.isStar == true),

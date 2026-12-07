@@ -1,3 +1,4 @@
+import '../widgets/request_reveal.dart';
 import '../widgets/clinic_connection.dart';
 import 'mentor_preview.dart';
 
@@ -7,7 +8,7 @@ import '../appointment_repository.dart';
 import '../appointment_detail.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
-import 'request_sent_page.dart';
+import 'session_room_page.dart';
 
 class ChooseMentorPage extends StatefulWidget {
   const ChooseMentorPage({
@@ -52,12 +53,8 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
       await Navigator.push<bool>(
         context,
         MaterialPageRoute(
-          builder: (_) => RequestSentPage(
-            topic: widget.displayTopic,
-            target: target,
-            scheduled: widget.scheduled,
-            cancel: () => repository.cancel(id),
-          ),
+          builder: (_) =>
+              SessionRoomPage(repository, id, waitingTarget: target),
         ),
       );
       if (mounted) Navigator.pop(context, true);
@@ -145,20 +142,34 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                           child: Text('No mentor profiles are available yet.'),
                         ),
                       for (final option in options)
-                        Card(
-                          color: option.id == selected
-                              ? const Color(0xFFE3D5F3)
-                              : const Color(0xFFF0EDF3),
+                        AnimatedContainer(
+                          duration: Duration(
+                            milliseconds:
+                                MediaQuery.disableAnimationsOf(context)
+                                ? 0
+                                : 200,
+                          ),
+                          curve: Curves.easeInOut,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            color: option.id == selected
+                                ? const Color(0xFFE3D5F3)
+                                : const Color(0xFFF0EDF3),
+                          ),
                           child: ListTile(
                             selected: option.id == selected,
                             title: Text(option.label),
                             subtitle: option.detail.isEmpty
                                 ? null
                                 : Text(option.detail),
-                            trailing: Icon(
-                              option.id == selected
-                                  ? Icons.radio_button_checked
-                                  : Icons.radio_button_off,
+                            trailing: RequestReveal(
+                              key: ValueKey(option.id == selected),
+                              child: Icon(
+                                option.id == selected
+                                    ? Icons.check_circle_rounded
+                                    : Icons.chevron_right_rounded,
+                              ),
                             ),
                             onTap: () async {
                               if (option.id == null) {

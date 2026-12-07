@@ -35,7 +35,10 @@ class ConfirmedSessionRow extends StatelessWidget {
           ),
           title: Text(
             item.topic,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontFamily: 'Nunito',
+              fontWeight: FontWeight.w700,
+            ),
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

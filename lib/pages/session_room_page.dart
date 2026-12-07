@@ -1,3 +1,4 @@
+import '../widgets/request_reveal.dart';
 import '../widgets/session_clock.dart';
 
 import 'dart:async';
@@ -20,7 +21,13 @@ import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
 
 class SessionRoomPage extends StatefulWidget {
-  const SessionRoomPage(this.repository, this.id, {super.key});
+  const SessionRoomPage(
+    this.repository,
+    this.id, {
+    super.key,
+    this.waitingTarget,
+  });
+  final String? waitingTarget;
   final AppointmentRepository repository;
   final String id;
   @override
@@ -40,6 +47,7 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
   }
 
   final notesDraft = SessionNotesDraft();
+  late bool waitingForMentor = widget.waitingTarget != null;
   bool ending = false;
   Future<void> endSession(AppointmentDetail r) async {
     if (ending) return;
@@ -165,6 +173,32 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
           }
           final primary = r.mentors.where((m) => m.isPrimary).firstOrNull;
           final viewer = widget.repository.client.auth.currentUser?.id;
+          if (viewer == r.menteeId && r.status == AppointmentStatus.pending) {
+            waitingForMentor = true;
+            if (widget.waitingTarget != null) {
+              return RequestSentPage(
+                embedded: true,
+                topic: r.customTopic ?? r.topic,
+                target: widget.waitingTarget!,
+                scheduled: r.scheduledAt?.toLocal(),
+                cancel: () => widget.repository.cancel(r.id),
+              );
+            }
+          }
+          if (waitingForMentor &&
+              (r.status == AppointmentStatus.accepted ||
+                  r.status == AppointmentStatus.inProgress)) {
+            waitingForMentor = false;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+                showClinicToast(
+                  context,
+                  'Your mentor confirmed the request.',
+                  kind: ToastKind.success,
+                );
+              }
+            });
+          }
           if ((r.status == AppointmentStatus.pending && viewer == r.menteeId) ||
               r.status == AppointmentStatus.cancelled) {
             return RequestSentPage(
@@ -205,141 +239,146 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
               r.status == AppointmentStatus.accepted &&
               ((viewer == r.menteeId && r.menteeReady) ||
                   (primary != null && viewer == primary.id && r.mentorReady));
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Padding(
-                padding: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
+          return RequestReveal(
+            key: ValueKey((r.id, r.status)),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Padding(
+                  padding: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          switch (r.status) {
+                            AppointmentStatus.inProgress => 'In progress',
+                            AppointmentStatus.accepted =>
+                              'Waiting for participants',
+                            AppointmentStatus.completed => 'Completed',
+                            AppointmentStatus.cancelled => 'Cancelled',
+                            AppointmentStatus.pending => 'Pending',
+                          },
+                          style: const TextStyle(
+                            color: Color(0xFF5B3F91),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          r.customTopic ?? r.topic,
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.zero,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        switch (r.status) {
-                          AppointmentStatus.inProgress => 'In progress',
-                          AppointmentStatus.accepted =>
-                            'Waiting for participants',
-                          AppointmentStatus.completed => 'Completed',
-                          AppointmentStatus.cancelled => 'Cancelled',
-                          AppointmentStatus.pending => 'Pending',
-                        },
-                        style: const TextStyle(
-                          color: Color(0xFF5B3F91),
-                          fontWeight: FontWeight.w600,
+                      const Divider(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          'Participants · ${[r.menteeReady, r.mentorReady].where((ready) => ready).length} of 2 ready',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        r.customTopic ?? r.topic,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
+                      for (final entry in [
+                        (
+                          r.menteeName.trim().isEmpty ? 'Mentee' : r.menteeName,
+                          r.menteeReady,
+                          r.menteeId,
+                          false,
+                        ),
+                        (
+                          (primary?.name.trim().isEmpty ?? true)
+                              ? 'Mentor'
+                              : primary!.name,
+                          r.mentorReady,
+                          primary?.id,
+                          true,
+                        ),
+                      ])
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(entry.$1),
+                          subtitle: Text(entry.$4 ? 'Mentor' : 'Mentee'),
+                          onTap: entry.$3 == null
+                              ? null
+                              : () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ParticipantProfilePage(
+                                      entry.$3!,
+                                      mentor: entry.$4,
+                                    ),
+                                  ),
+                                ),
+                          trailing: r.status == AppointmentStatus.accepted
+                              ? AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 180),
+                                  child: Chip(
+                                    key: ValueKey(entry.$2),
+                                    side: BorderSide.none,
+                                    backgroundColor: entry.$2
+                                        ? const Color(0xffceeddb)
+                                        : const Color(0xffe4e3e5),
+                                    avatar: Icon(
+                                      entry.$2
+                                          ? Icons.check_circle_outline
+                                          : Icons.schedule,
+                                      size: 16,
+                                      color: entry.$2
+                                          ? const Color(0xff225d3a)
+                                          : const Color(0xff57545a),
+                                    ),
+                                    label: Text(
+                                      entry.$2 ? 'Ready' : 'Not ready',
+                                    ),
+                                  ),
+                                )
+                              : const Icon(Icons.chevron_right),
+                        ),
                     ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Divider(),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Text(
-                        'Participants · ${[r.menteeReady, r.mentorReady].where((ready) => ready).length} of 2 ready',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    for (final entry in [
-                      (
-                        r.menteeName.trim().isEmpty ? 'Mentee' : r.menteeName,
-                        r.menteeReady,
-                        r.menteeId,
-                        false,
-                      ),
-                      (
-                        (primary?.name.trim().isEmpty ?? true)
-                            ? 'Mentor'
-                            : primary!.name,
-                        r.mentorReady,
-                        primary?.id,
-                        true,
-                      ),
-                    ])
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(entry.$1),
-                        subtitle: Text(entry.$4 ? 'Mentor' : 'Mentee'),
-                        onTap: entry.$3 == null
-                            ? null
-                            : () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ParticipantProfilePage(
-                                    entry.$3!,
-                                    mentor: entry.$4,
-                                  ),
-                                ),
-                              ),
-                        trailing: r.status == AppointmentStatus.accepted
-                            ? AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 180),
-                                child: Chip(
-                                  key: ValueKey(entry.$2),
-                                  side: BorderSide.none,
-                                  backgroundColor: entry.$2
-                                      ? const Color(0xffceeddb)
-                                      : const Color(0xffe4e3e5),
-                                  avatar: Icon(
-                                    entry.$2
-                                        ? Icons.check_circle_outline
-                                        : Icons.schedule,
-                                    size: 16,
-                                    color: entry.$2
-                                        ? const Color(0xff225d3a)
-                                        : const Color(0xff57545a),
-                                  ),
-                                  label: Text(entry.$2 ? 'Ready' : 'Not ready'),
-                                ),
-                              )
-                            : const Icon(Icons.chevron_right),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              if (r.status == AppointmentStatus.completed)
-                FilledButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => SessionHistoryPage(
-                        widget.repository,
-                        r.id,
-                        r.customTopic ?? r.topic,
-                        mentor: viewer != r.menteeId,
-                      ),
-                    ),
-                  ),
-                  child: const Text('View session history'),
-                ),
-              if (r.canReady || undo) ...[
                 const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: busy ? null : () => ready(undo),
-                  child: Text(
-                    busy
-                        ? 'Updating…'
-                        : undo
-                        ? 'Mark unready'
-                        : 'Mark ready',
+
+                if (r.status == AppointmentStatus.completed)
+                  FilledButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SessionHistoryPage(
+                          widget.repository,
+                          r.id,
+                          r.customTopic ?? r.topic,
+                          mentor: viewer != r.menteeId,
+                        ),
+                      ),
+                    ),
+                    child: const Text('View session history'),
                   ),
-                ),
+                if (r.canReady || undo) ...[
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: busy ? null : () => ready(undo),
+                    child: Text(
+                      busy
+                          ? 'Updating…'
+                          : undo
+                          ? 'Mark unready'
+                          : 'Mark ready',
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           );
         },
       ),

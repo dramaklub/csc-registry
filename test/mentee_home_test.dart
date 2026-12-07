@@ -58,7 +58,7 @@ void main() {
           .onPressed,
       isNotNull,
     );
-    await tester.tap(find.text('History'));
+    await tester.tap(find.byTooltip('History'));
     await tester.pumpAndSettle();
     expect(find.text('Databases'), findsOneWidget);
     expect(find.text('Algebra'), findsNothing);

@@ -28,9 +28,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final destination in ['History', 'Lobby']) {
-      await tester.tap(find.text('Profile'));
+      await tester.tap(find.byTooltip('Profile'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(destination));
+      await tester.tap(find.byTooltip(destination));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(

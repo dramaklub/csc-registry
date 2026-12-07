@@ -64,7 +64,9 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     if (!mentor) return [];
     selected
       ..clear()
-      ..addAll((profile['specialties'] as List).cast<String>().map(expertiseKey));
+      ..addAll(
+        (profile['specialties'] as List).cast<String>().map(expertiseKey),
+      );
     final rows = await db
         .from('mentor_weekly_hours')
         .select()
@@ -196,7 +198,11 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
       children: [
         Text(
           title,
-          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 19,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         for (final field in fields) ...[const SizedBox(height: 12), field],
       ],

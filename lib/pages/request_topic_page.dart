@@ -1,3 +1,5 @@
+import '../widgets/request_reveal.dart';
+
 import 'package:flutter/material.dart';
 
 import '../appointment_repository.dart';
@@ -210,21 +212,58 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                         const SizedBox(height: 26),
                         labeled(
                           'Topic',
-                          DropdownButtonFormField<String>(
-                            initialValue: selected,
-                            isExpanded: true,
-                            decoration: decoration(),
-                            items: [
-                              for (final name in names)
-                                DropdownMenuItem(
-                                  value: name,
-                                  child: Text(
-                                    name,
-                                    overflow: TextOverflow.ellipsis,
+                          ListTile(
+                            tileColor: field,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            title: RequestReveal(
+                              key: ValueKey(selected),
+                              child: Text(selected),
+                            ),
+                            trailing: const Icon(Icons.expand_more_rounded),
+                            onTap: () async {
+                              final choice = await showModalBottomSheet<String>(
+                                context: context,
+                                useSafeArea: true,
+                                showDragHandle: true,
+                                builder: (sheet) => ListView(
+                                  shrinkWrap: true,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    0,
+                                    20,
+                                    24,
                                   ),
+                                  children: [
+                                    Text(
+                                      'Select a topic',
+                                      style: Theme.of(sheet)
+                                          .textTheme
+                                          .titleLarge,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    for (final name in names)
+                                      ListTile(
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                        ),
+                                        selected: name == selected,
+                                        selectedTileColor: selectedFill,
+                                        title: Text(name),
+                                        trailing: name == selected
+                                            ? const Icon(Icons.check_rounded)
+                                            : null,
+                                        onTap: () => Navigator.pop(sheet, name),
+                                      ),
+                                  ],
                                 ),
-                            ],
-                            onChanged: (v) => setState(() => draft.topic = v),
+                              );
+                              if (mounted && choice != null)
+                                setState(() => draft.topic = choice);
+                            },
                           ),
                         ),
                         if (selected == 'Other') ...[

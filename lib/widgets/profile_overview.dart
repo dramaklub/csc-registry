@@ -76,7 +76,11 @@ class _ProfileOverviewState extends State<ProfileOverview> {
             Text(
               name,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontFamily: 'Nunito',
+                fontSize: 30,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             for (final line in [
               studies,

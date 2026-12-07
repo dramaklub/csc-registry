@@ -1,3 +1,4 @@
+import '../widgets/clinic_navigation.dart';
 import '../widgets/session_row_trailing.dart';
 import '../widgets/confirmed_session_row.dart';
 import '../widgets/history_tile.dart';
@@ -73,7 +74,11 @@ class _MentorLobbyState extends State<MentorLobby> {
         onTap: () => open(item),
         title: Text(
           item.topic,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 19),
+          style: const TextStyle(
+            fontFamily: 'Nunito',
+            fontWeight: FontWeight.bold,
+            fontSize: 19,
+          ),
         ),
         subtitle: Text(
           [
@@ -101,25 +106,16 @@ class _MentorLobbyState extends State<MentorLobby> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFFFAF9F6),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: tab,
-      backgroundColor: const Color(0xFFFAF9F6),
-      indicatorColor: const Color(0xFFEEE7F5),
-      onDestinationSelected: (i) {
+    bottomNavigationBar: ClinicNavigation(
+      index: tab,
+      mentor: true,
+      onSelect: (i) {
         if (i == 2 && widget.profileTab == null) {
           widget.openProfile?.call();
         } else {
           setState(() => tab = i);
         }
       },
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Lobby'),
-        NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          label: 'Profile',
-        ),
-      ],
     ),
     body: IndexedStack(
       index: tab == 2 ? 1 : 0,

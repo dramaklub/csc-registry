@@ -1,3 +1,4 @@
+import '../widgets/clinic_navigation.dart';
 import '../widgets/session_row_trailing.dart';
 import '../widgets/confirmed_session_row.dart';
 import '../widgets/history_tile.dart';
@@ -53,32 +54,16 @@ class _MenteeHomeState extends State<MenteeHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _paper,
-    bottomNavigationBar: SafeArea(
-      top: false,
-      child: NavigationBar(
-        backgroundColor: _paper,
-        indicatorColor: _lavender,
-        selectedIndex: tab,
-        onDestinationSelected: (index) {
-          if (index == 2 && widget.profileTab == null) {
-            widget.openProfile?.call();
-            return;
-          }
-          setState(() => tab = index);
-          if (scroll.hasClients) scroll.jumpTo(0);
-        },
-        destinations: [
-          for (final label in ['Home', 'History', 'Profile'])
-            NavigationDestination(
-              icon: SvgPicture.asset(
-                'assets/mentee_home/${label.toLowerCase()}.svg',
-                width: 22,
-                height: 22,
-              ),
-              label: label,
-            ),
-        ],
-      ),
+    bottomNavigationBar: ClinicNavigation(
+      index: tab,
+      onSelect: (index) {
+        if (index == 2 && widget.profileTab == null) {
+          widget.openProfile?.call();
+          return;
+        }
+        setState(() => tab = index);
+        if (scroll.hasClients) scroll.jumpTo(0);
+      },
     ),
     floatingActionButton: tab != 0
         ? null
@@ -184,6 +169,7 @@ class _MenteeHomeState extends State<MenteeHome> {
                           const Text(
                             'Active rooms',
                             style: TextStyle(
+                              fontFamily: 'Nunito',
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
                               color: _ink,
@@ -255,7 +241,11 @@ class _RequestCard extends StatelessWidget {
         onTap: openRoom == null ? null : () => openRoom!(item.id),
         title: Text(
           item.topic,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 19),
+          style: const TextStyle(
+            fontFamily: 'Nunito',
+            fontWeight: FontWeight.bold,
+            fontSize: 19,
+          ),
         ),
         subtitle: Text(
           [

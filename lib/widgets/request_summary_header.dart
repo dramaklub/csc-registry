@@ -25,6 +25,7 @@ class RequestSummaryHeader extends StatelessWidget {
                 child: Text(
                   title,
                   style: const TextStyle(
+                    fontFamily: 'Nunito',
                     fontSize: 36,
                     height: 1.12,
                     fontWeight: FontWeight.w700,
@@ -37,6 +38,7 @@ class RequestSummaryHeader extends StatelessWidget {
                 Text(
                   count.toString().padLeft(2, '0'),
                   style: const TextStyle(
+                    fontFamily: 'Nunito',
                     fontSize: 56,
                     height: 1.1,
                     fontWeight: FontWeight.w600,

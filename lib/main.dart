@@ -26,6 +26,16 @@ class ClinicApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
+      fontFamily: 'DM Sans',
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(fontFamily: 'Nunito'),
+        displayMedium: TextStyle(fontFamily: 'Nunito'),
+        displaySmall: TextStyle(fontFamily: 'Nunito'),
+        headlineLarge: TextStyle(fontFamily: 'Nunito'),
+        headlineMedium: TextStyle(fontFamily: 'Nunito'),
+        headlineSmall: TextStyle(fontFamily: 'Nunito'),
+        titleLarge: TextStyle(fontFamily: 'Nunito'),
+      ),
       colorScheme: ColorScheme.fromSeed(
         seedColor: const Color(0xFF53179C),
         primary: const Color(0xFF5B3F91),
