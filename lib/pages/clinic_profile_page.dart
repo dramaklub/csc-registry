@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../appointment_detail.dart';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../clinic_client.dart';
 import '../profile_options.dart';
@@ -63,7 +64,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     if (!mentor) return [];
     selected
       ..clear()
-      ..addAll((profile['specialties'] as List).cast<String>());
+      ..addAll((profile['specialties'] as List).cast<String>().map(expertiseKey));
     final rows = await db
         .from('mentor_weekly_hours')
         .select()
@@ -127,12 +128,14 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                 }),
         );
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() => busy = false);
         showClinicToast(
           context,
-          'Could not save your profile. Your edits are here to retry.',
+          error is PostgrestException && error.message == 'Unknown specialty'
+              ? 'A selected expertise is missing from the clinic’s topic list. Your edits are still here.'
+              : 'Could not save your profile. Your edits are here to retry.',
         );
       }
     }

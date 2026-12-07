@@ -17,3 +17,13 @@ const expertiseOptions = <String, String>{
 };
 
 String yearLabel(int year) => year >= 5 ? 'Year 5+' : 'Year $year';
+
+String expertiseKey(String saved) {
+  final label = saved.trim().toLowerCase();
+  for (final entry in expertiseOptions.entries) {
+    if (entry.value.toLowerCase() == label || entry.key.toLowerCase() == label) {
+      return entry.key;
+    }
+  }
+  return saved;
+}
