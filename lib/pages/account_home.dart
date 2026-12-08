@@ -122,6 +122,14 @@ class _AccountHomeState extends State<AccountHome> {
   );
   Future<void> signOut() async {
     if (signingOut) return;
+    final confirmed = await confirmClinicAction(
+      context,
+      title: 'Sign out of The Registry?',
+      message: 'You’ll return to the login screen on this device.',
+      dismissLabel: 'Stay signed in',
+      confirmLabel: 'Sign out',
+    );
+    if (!mounted || !confirmed || signingOut) return;
     setState(() => signingOut = true);
     try {
       await WidgetsBinding.instance.endOfFrame;
@@ -177,10 +185,10 @@ class _AccountHomeState extends State<AccountHome> {
           ),
           openPending: (id) =>
               showMenteeRequest(context, AppointmentRepository(db), id),
-          openRoom: (id) => Navigator.push(
+          openRoom: (item) => Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => SessionRoomPage(AppointmentRepository(db), id),
+              builder: (_) => SessionRoomPage(AppointmentRepository(db), item.id, initialRoom: item),
             ),
           ),
           name:

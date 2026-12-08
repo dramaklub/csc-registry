@@ -81,7 +81,7 @@ void main() {
       await tap(find.text('Edit hours'));
       await tap(find.text('Sunday'));
       await tap(find.byTooltip('Remove time slot'));
-      await tap(find.text('Use these hours'));
+      await tap(find.text('Confirm availability'));
       expect(result?[2], initial[2]);
       expect(result?[7], isEmpty);
       expect(initial[7], [(600, 720)]);

@@ -1,10 +1,8 @@
-import 'session_row_trailing.dart';
-
 import 'package:flutter/material.dart';
 
 import '../appointment_feed.dart';
 
-class ConfirmedSessionRow extends StatelessWidget {
+class ConfirmedSessionRow extends StatefulWidget {
   const ConfirmedSessionRow(
     this.item, {
     super.key,
@@ -12,57 +10,150 @@ class ConfirmedSessionRow extends StatelessWidget {
     required this.when,
     this.onTap,
   });
+
   final AppointmentSummary item;
   final bool mentor;
   final String when;
   final VoidCallback? onTap;
+
+  @override
+  State<ConfirmedSessionRow> createState() => _ConfirmedSessionRowState();
+}
+
+class _ConfirmedSessionRowState extends State<ConfirmedSessionRow>
+    with SingleTickerProviderStateMixin {
+  late final pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) || !TickerMode.of(context)) {
+      pulse.stop();
+      pulse.value = 0;
+    } else if (!pulse.isAnimating) {
+      pulse.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    pulse.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final name = mentor ? item.menteeName : item.mentorName;
-    return Column(
-      children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          onTap: onTap,
-          leading: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: const Color(0xffeee7f5),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.school_outlined, color: Color(0xff5b3f91)),
-          ),
-          title: Text(
-            item.topic,
-            style: const TextStyle(
-              fontFamily: 'Nunito',
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                [
-                  if (name != null && name.trim().isNotEmpty) name,
-                  when,
-                ].join(' · '),
+    final item = widget.item;
+    final name = widget.mentor ? item.menteeName : item.mentorName;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _RoomPulse(pulse),
+          child: Material(
+            color: const Color(0xff53179c),
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: widget.onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: const Color(0xffffefac),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            child: Text(
+                              item.status == AppointmentStatus.inProgress
+                                  ? 'Session in progress'
+                                  : 'Mentor confirmed',
+                              style: const TextStyle(
+                                color: Color(0xff493600),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (item.isStar == true)
+                          const Text(
+                            '★ STAR',
+                            style: TextStyle(
+                              color: Color(0xffffde59),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      item.topic,
+                      style: const TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      [
+                        if (name != null && name.trim().isNotEmpty) name,
+                        widget.when,
+                      ].join(' · '),
+                      style: const TextStyle(color: Color(0xfff1e2ff)),
+                    ),
+                  ],
+                ),
               ),
-              Text(
-                item.status == AppointmentStatus.inProgress
-                    ? 'Session in progress'
-                    : mentor
-                    ? '✓ Request claimed'
-                    : '✓ Mentor confirmed',
-                style: const TextStyle(color: Color(0xff216344)),
-              ),
-            ],
+            ),
           ),
-          trailing: SessionRowTrailing(star: item.isStar == true),
         ),
-        const Divider(height: 16, thickness: 1, color: Color(0xffe6e1ea)),
-      ],
+      ),
     );
   }
+}
+
+class _RoomPulse extends CustomPainter {
+  _RoomPulse(this.animation) : super(repaint: animation);
+  final Animation<double> animation;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final row = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(20),
+    );
+    for (final delay in [0.0, 0.09]) {
+      final progress = (animation.value - delay) / 0.24;
+      if (progress <= 0 || progress >= 1) continue;
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = const Color(0xffffde59)
+            .withValues(alpha: 1 - progress * progress);
+      canvas.drawRRect(row.inflate(8 * progress), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RoomPulse oldDelegate) =>
+      animation != oldDelegate.animation;
 }

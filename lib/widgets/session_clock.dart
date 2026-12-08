@@ -9,7 +9,9 @@ class SessionClock extends StatefulWidget {
     required this.topic,
     required this.notesStarted,
     this.onEnd,
+    this.serverTime,
   });
+  final Future<DateTime> Function()? serverTime;
   final DateTime? start;
   final String topic;
   final bool notesStarted;
@@ -18,27 +20,81 @@ class SessionClock extends StatefulWidget {
   State<SessionClock> createState() => _SessionClockState();
 }
 
-class _SessionClockState extends State<SessionClock> {
-  late final Timer tick;
+class _SessionClockState extends State<SessionClock>
+    with WidgetsBindingObserver {
+  Timer? tick;
+  final elapsed = Stopwatch()..start();
+  late DateTime anchor = openedAt;
+  int sample = 0;
+  DateTime get now => anchor.add(elapsed.elapsed);
   final openedAt = DateTime.now();
   Offset? swipeStart;
   int? pointer;
   @override
   void initState() {
     super.initState();
-    tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+    WidgetsBinding.instance.addObserver(this);
+    scheduleTick();
+    synchronize();
+  }
+
+  void scheduleTick() {
+    tick?.cancel();
+    final age = now.difference(widget.start ?? openedAt).inMicroseconds;
+    final wait =
+        Duration.microsecondsPerSecond - age % Duration.microsecondsPerSecond;
+    tick = Timer(Duration(microseconds: wait), () {
+      setState(() {});
+      scheduleTick();
+    });
+  }
+
+  Future<void> synchronize() async {
+    final read = widget.serverTime;
+    if (read == null || widget.start == null) return;
+    final generation = ++sample;
+    final sent = elapsed.elapsed;
+    try {
+      final time = await read();
+      if (!mounted || generation != sample) return;
+      final received = elapsed.elapsed;
+      anchor = time.subtract(sent + (received - sent) ~/ 2);
+      setState(() {});
+      scheduleTick();
+    } catch (_) {
+      // Keep ticking locally while the time service is unreachable.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      setState(() {});
+      scheduleTick();
+      synchronize();
+    }
+  }
+
+  @override
+  void didUpdateWidget(SessionClock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.start != widget.start) {
+      scheduleTick();
+      synchronize();
+    }
   }
 
   @override
   void dispose() {
-    tick.cancel();
+    tick?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final start = widget.start;
-    final duration = DateTime.now().difference(start ?? openedAt);
+    final duration = now.difference(start ?? openedAt);
     String two(int n) => n.toString().padLeft(2, '0');
     final seconds = duration.isNegative ? 0 : duration.inSeconds;
     return Listener(
@@ -129,7 +185,7 @@ class _SessionClockState extends State<SessionClock> {
               child: OutlinedButton.icon(
                 onPressed: widget.onEnd,
                 icon: const Icon(Icons.keyboard_double_arrow_up),
-                label: const Text('Swipe up for notes'),
+                label: const Text('Swipe up to end this session'),
               ),
             ),
         ],

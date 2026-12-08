@@ -13,6 +13,9 @@ class AppointmentRepository {
   AppointmentRepository(this.client);
   final SupabaseClient client;
 
+  Future<DateTime> serverTime() async =>
+      DateTime.parse(await client.rpc<String>('session_clock_now'));
+
   Future<List<String>> loadTopics() async {
     final rows = await client.from('topics').select('name').order('name');
     final names = rows.map((row) => row['name'] as String).toList();
@@ -109,8 +112,9 @@ class AppointmentRepository {
   Stream<AppointmentDetail?> watchDetail(String id, {Stream<void>? refresh}) =>
       _watch(
         () => loadDetail(id),
-        const Duration(seconds: 5),
+        const Duration(seconds: 2),
         refresh: refresh,
+        roomId: id,
       );
 
   // Signals carry no room data. Always refetch through the role-scoped RPC.
@@ -118,6 +122,7 @@ class AppointmentRepository {
     Future<T> Function() read,
     Duration interval, {
     Stream<void>? refresh,
+    String? roomId,
   }) {
     if (interval <= Duration.zero) {
       throw ArgumentError.value(interval, 'interval');
@@ -155,21 +160,35 @@ class AppointmentRepository {
         if (user != null) {
           final observer = _observerId++;
           channel = client.channel('appointment-updates-$observer');
-          channel!
-              .onPostgresChanges(
-                event: PostgresChangeEvent.all,
-                schema: 'public',
-                table: 'appointment_updates',
-                filter: PostgresChangeFilter(
-                  type: PostgresChangeFilterType.eq,
-                  column: 'user_id',
-                  value: user.id,
-                ),
-                callback: (_) => reload(),
-              )
-              .subscribe((status, error) {
-                if (status == RealtimeSubscribeStatus.subscribed) reload();
-              });
+          final updates = channel!;
+          if (roomId != null) {
+            updates.onPostgresChanges(
+              event: PostgresChangeEvent.update,
+              schema: 'public',
+              table: 'appointments',
+              filter: PostgresChangeFilter(
+                type: PostgresChangeFilterType.eq,
+                column: 'id',
+                value: roomId,
+              ),
+              callback: (_) => reload(),
+            );
+          }
+          // A cancelled request can become unreadable before its row event arrives.
+          updates.onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'appointment_updates',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'user_id',
+              value: user.id,
+            ),
+            callback: (_) => reload(),
+          );
+          updates.subscribe((status, error) {
+            if (status == RealtimeSubscribeStatus.subscribed) reload();
+          });
         }
         local = refresh?.listen((_) => reload());
         fallback = Timer.periodic(interval, (_) => reload());

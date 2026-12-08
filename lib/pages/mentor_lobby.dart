@@ -53,7 +53,7 @@ class _MentorLobbyState extends State<MentorLobby> {
                 item.topic,
                 mentor: true,
               )
-            : SessionRoomPage(widget.repository, item.id),
+            : SessionRoomPage(widget.repository, item.id, initialRoom: item),
       ),
     );
     if (mounted) setState(() => feed = widget.repository.watchFeed());

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_svg/flutter_svg.dart';
+
 import 'clinic_profile_page.dart';
 
 class RoleSetup extends StatefulWidget {
@@ -45,27 +47,49 @@ class _RoleSetupState extends State<RoleSetup> {
               color: active ? const Color(0xFFDFD2F2) : const Color(0xFFF0EDF3),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Icon(icon, color: const Color(0xFF594091)),
-                    const Spacer(),
-                    if (active)
-                      const Icon(Icons.check_circle, color: Color(0xFF594091)),
-                  ],
+                CircleAvatar(
+                  backgroundColor: active
+                      ? const Color(0xff5b3f91)
+                      : const Color(0xffe4dbed),
+                  foregroundColor: active
+                      ? Colors.white
+                      : const Color(0xff594478),
+                  child: Icon(icon),
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        description,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xff514958),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(description),
+                const SizedBox(width: 8),
+                Icon(
+                  active ? Icons.check_circle : Icons.radio_button_unchecked,
+                  color: active
+                      ? const Color(0xff594091)
+                      : const Color(0xff827888),
+                  size: 20,
+                ),
               ],
             ),
           ),
@@ -85,60 +109,54 @@ class _RoleSetupState extends State<RoleSetup> {
             shrinkWrap: true,
             padding: const EdgeInsets.all(20),
             children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SvgPicture.asset(
+                  'assets/mentee_home/brand.svg',
+                  width: 40,
+                  height: 40,
+                ),
+              ),
+              const SizedBox(height: 20),
               Text(
                 'Choose your role',
-                style: Theme.of(context).textTheme.headlineLarge
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  fontFamily: 'Nunito',
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 8),
               const Text(
-                'Your role becomes permanent when you finish profile setup.',
+                'Choose how you’ll use The Registry. Your role becomes permanent when you finish setup.',
               ),
               const SizedBox(height: 24),
-              LayoutBuilder(
-                builder: (context, b) {
-                  final mentee = choice(
-                    'mentee',
-                    'Mentee',
-                    'Request help and work through topics with a mentor.',
-                    Icons.school_outlined,
-                  );
-                  final mentor = choice(
-                    'mentor',
-                    'Mentor',
-                    'Share your specialties and guide students in sessions.',
-                    Icons.people_outline,
-                  );
-                  return b.maxWidth < 290 ||
-                          MediaQuery.textScalerOf(context).scale(16) > 24
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            mentee,
-                            const SizedBox(height: 12),
-                            mentor,
-                          ],
-                        )
-                      : IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: mentee),
-                              const SizedBox(width: 12),
-                              Expanded(child: mentor),
-                            ],
-                          ),
-                        );
-                },
+              choice(
+                'mentee',
+                'Mentee',
+                'Get help with a topic from a mentor.',
+                Icons.school_rounded,
+              ),
+              const SizedBox(height: 12),
+              choice(
+                'mentor',
+                'Mentor',
+                'Guide students in your areas of expertise.',
+                Icons.people_rounded,
               ),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: selected == null ? null : next,
-                child: const Text('Continue'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
+                child: const Text('Continue to profile'),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: widget.onSignOut,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
                 child: const Text('Sign out'),
               ),
             ],

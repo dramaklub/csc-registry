@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:theregistry/appointment_detail.dart';
+import 'package:theregistry/appointment_feed.dart';
 import 'package:theregistry/appointment_repository.dart';
 import 'package:theregistry/pages/session_room_page.dart';
 
@@ -33,6 +34,33 @@ class _Repository extends Fake implements AppointmentRepository {
 }
 
 void main() {
+  testWidgets(
+    'ongoing lobby room shows elapsed time before the network replies',
+    (tester) async {
+      final repo = _Repository();
+      final start = DateTime.now().subtract(const Duration(minutes: 7));
+      final item = AppointmentSummary.fromJson({
+        'id': 'room',
+        'topic': 'Networking',
+        'mentee_name': 'Alex',
+        'created_at': start.toIso8601String(),
+        'started_at': start.toIso8601String(),
+        'section': 'active',
+        'status': 'in_progress',
+        'mentor_ready': true,
+        'mentee_ready': true,
+      });
+      await tester.pumpWidget(
+        MaterialApp(home: SessionRoomPage(repo, item.id, initialRoom: item)),
+      );
+      expect(find.textContaining('00:07:'), findsOneWidget);
+      expect(find.text('Swipe up to end this session'), findsNothing);
+      repo.events.add(null);
+      await tester.pumpAndSettle();
+      expect(find.text('This room is no longer available.'), findsOneWidget);
+      await repo.events.close();
+    },
+  );
   testWidgets(
     'waiting mentee enters confirmed room and sees mentor notes activity',
     (tester) async {

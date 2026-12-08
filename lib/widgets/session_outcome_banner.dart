@@ -15,7 +15,7 @@ class SessionOutcomeBanner extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
     ),
     child: Text(
-      cancelled ? 'Cancelled' : 'Completed',
+      cancelled ? 'Cancelled' : 'Session Completed',
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
         fontWeight: FontWeight.w700,
         color: cancelled ? const Color(0xff812d40) : const Color(0xff216344),

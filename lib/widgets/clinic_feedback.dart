@@ -73,6 +73,7 @@ Future<bool> confirmClinicAction(
   required String message,
   required String dismissLabel,
   required String confirmLabel,
+  bool destructive = false,
 }) async {
   return await showDialog<bool>(
         context: context,
@@ -81,18 +82,47 @@ Future<bool> confirmClinicAction(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: Text(dismissLabel),
+          scrollable: true,
+          title: Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'Nunito',
+              fontSize: 23,
+              fontWeight: FontWeight.w800,
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: Text(confirmLabel),
+          ),
+          content: SizedBox(
+            width: 328,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(message),
+                const SizedBox(height: 20),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: destructive
+                        ? const Color(0xff963e52)
+                        : const Color(0xff59408e),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 48),
+                  ),
+                  onPressed: () => Navigator.pop(dialog, true),
+                  child: Text(confirmLabel),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    foregroundColor: const Color(0xff57426e),
+                    side: const BorderSide(color: Color(0xff998ba5)),
+                  ),
+                  onPressed: () => Navigator.pop(dialog, false),
+                  child: Text(dismissLabel),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ) ??
       false;

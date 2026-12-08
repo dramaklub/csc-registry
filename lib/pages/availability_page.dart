@@ -70,7 +70,7 @@ class _AvailabilityState extends State<AvailabilityPage> {
         padding: const EdgeInsets.all(16),
         child: FilledButton(
           onPressed: () => Navigator.pop(context, slots),
-          child: const Text('Use these hours'),
+          child: const Text('Confirm availability'),
         ),
       ),
     ),

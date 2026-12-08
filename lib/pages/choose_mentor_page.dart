@@ -93,11 +93,9 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                   final local = clinicClock(widget.scheduled ?? DateTime.now());
                   final available = [...?snapshot.data]
                     ..sort((a, b) {
-                      final score = b
-                          .matches(widget.topic, local)
-                          .length
-                          .compareTo(a.matches(widget.topic, local).length);
-                      if (score != 0) return score;
+                      final aMatches = a.specialties.contains(widget.topic);
+                      final bMatches = b.specialties.contains(widget.topic);
+                      if (aMatches != bMatches) return aMatches ? -1 : 1;
                       final name = a.label.toLowerCase().compareTo(
                         b.label.toLowerCase(),
                       );
@@ -123,7 +121,7 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                             id: m.id,
                             photo: m.photoUrl?.trim(),
                             label: m.name.trim().isEmpty ? 'Mentor' : m.name,
-                            detail: m.matches(widget.topic, local).isEmpty
+                            detail: !m.specialties.contains(widget.topic)
                                 ? ''
                                 : 'Recommended',
                           ),
@@ -211,6 +209,8 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                                               ),
                                             ),
                                           ),
+                                        if (option.detail.isNotEmpty)
+                                          const SizedBox(width: 10),
                                         RequestReveal(
                                           key: ValueKey(option.id == selected),
                                           child: Icon(

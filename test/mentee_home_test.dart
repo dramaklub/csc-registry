@@ -41,7 +41,9 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // The active-room ring keeps animating while Home is visible.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('01'), findsOneWidget);
     expect(find.text('Algebra'), findsOneWidget);
     expect(find.text('Active rooms'), findsOneWidget);

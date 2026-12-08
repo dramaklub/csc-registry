@@ -71,7 +71,9 @@ class _RequestSentPageState extends State<RequestSentPage> {
     final confirmed = await confirmClinicAction(
       context,
       title: 'Cancel this request?',
-      message: '${widget.topic} will appear as cancelled in history.',
+      message:
+          'Your ${widget.topic} request will close and appear as cancelled in History.',
+      destructive: true,
       dismissLabel: 'Keep request',
       confirmLabel: 'Cancel request',
     );

@@ -25,8 +25,9 @@ class SessionHistoryPage extends StatefulWidget {
     this.topic, {
     super.key,
     this.mentor = false,
+    this.embedded = false,
   });
-  final bool mentor;
+  final bool mentor, embedded;
   final AppointmentRepository repository;
   final String id, topic;
   @override
@@ -66,6 +67,12 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
   int? rating;
   String comment = '';
   bool saving = false;
+  String formatTime(BuildContext context, DateTime? value) {
+    if (value == null) return 'Not recorded';
+    final local = value.toLocal();
+    return '${MaterialLocalizations.of(context).formatMediumDate(local)} · ${TimeOfDay.fromDateTime(local).format(context)}';
+  }
+
   void reload() => refresh.add(null);
   Future<void> submit() async {
     if (!allowOnlineSubmit(context)) return;
@@ -111,19 +118,23 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
     canPop: !saving,
     child: Scaffold(
       backgroundColor: const Color(0xfffaf9f6),
-      appBar: AppBar(
-        toolbarHeight: 48,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: SvgPicture.asset(
-              'assets/mentee_home/brand.svg',
-              width: 32,
-              height: 32,
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              toolbarHeight: 48,
+              centerTitle: true,
+              title: const Text('Session Log'),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: SvgPicture.asset(
+                    'assets/mentee_home/brand.svg',
+                    width: 32,
+                    height: 32,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: StreamBuilder<SessionHistory?>(
           stream: history,
@@ -150,25 +161,31 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
               children: [
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.all(20),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      feedbackOpen ? 20 : 8,
+                      20,
+                      20,
+                    ),
                     children: [
-                      Text(
-                        feedbackOpen ? 'Session feedback' : 'Session detail',
-                        style: const TextStyle(
-                          color: Color(0xff654781),
-                          fontWeight: FontWeight.w700,
+                      if (feedbackOpen)
+                        Text(
+                          'Session feedback',
+                          style: const TextStyle(
+                            color: Color(0xff654781),
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
                       if (!feedbackOpen)
                         const SessionOutcomeBanner(cancelled: false),
 
-                      const SizedBox(height: 20),
+                      SizedBox(height: feedbackOpen ? 28 : 8),
                       FutureBuilder<AppointmentDetail?>(
                         future: detail,
                         builder: (context, s) {
                           final r = s.data;
                           if (r == null) {
+                            if (!feedbackOpen) return const SizedBox.shrink();
                             return Text(
                               widget.topic,
                               style: Theme.of(context).textTheme.headlineMedium,
@@ -178,24 +195,23 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              HandoffTitle(
-                                r.customTopic ?? r.topic,
-                                star: h.isStar == true,
-                              ),
+                              if (feedbackOpen)
+                                HandoffTitle(
+                                  r.customTopic ?? r.topic,
+                                  star: h.isStar == true,
+                                ),
                               if (feedbackOpen && r.mentors.isNotEmpty)
                                 Text(
                                   'Mentor · ${r.mentors.firstWhere((m) => m.isPrimary, orElse: () => r.mentors.first).name}',
                                 ),
-                              if (date == null && !feedbackOpen)
-                                const Text('ASAP'),
-                              if (date != null)
+                              if (feedbackOpen && date != null)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 12),
                                   child: Text(
                                     '${MaterialLocalizations.of(context).formatMediumDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}',
                                   ),
                                 ),
-                              const SizedBox(height: 20),
+                              if (feedbackOpen) const SizedBox(height: 20),
                               if (!feedbackOpen)
                                 ExpansionTile(
                                   tilePadding: EdgeInsets.zero,
@@ -272,6 +288,24 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                           h.ownRating == null
                               ? const Text('Not submitted')
                               : SessionRatingStars(value: h.ownRating),
+                        ),
+                      if (!feedbackOpen)
+                        panel(
+                          'Request details',
+                          Column(
+                            children: [
+                              HandoffRow('Topic', Text(widget.topic)),
+                              for (final item in [
+                                ('Requested at', h.requestedAt),
+                                ('Started at', h.startedAt),
+                                ('Ended at', h.endedAt),
+                              ])
+                                HandoffRow(
+                                  item.$1,
+                                  Text(formatTime(context, item.$2)),
+                                ),
+                            ],
+                          ),
                         ),
                       if (h.canLeaveFeedback && feedbackOpen)
                         Form(

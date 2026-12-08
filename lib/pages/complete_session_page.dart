@@ -44,7 +44,8 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
     final confirmed = await confirmClinicAction(
       context,
       title: 'End this session?',
-      message: 'Your shared notes will be saved. The mentee can then leave feedback.',
+      message:
+          'Your notes will be shared with ${widget.room.menteeName.trim().isEmpty ? "the mentee" : widget.room.menteeName.trim()}. They can then leave feedback on ${widget.room.customTopic ?? widget.room.topic}.',
       dismissLabel: 'Keep editing',
       confirmLabel: 'End session',
     );

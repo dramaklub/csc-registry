@@ -16,10 +16,18 @@ class ClinicNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     final labels = [mentor ? 'Lobby' : 'Home', 'History', 'Profile'];
     return NavigationBar(
-      backgroundColor: const Color(0xff53179c),
+      backgroundColor: const Color(0xfff1edf5),
       surfaceTintColor: Colors.transparent,
       height: 64,
-      indicatorColor: Colors.transparent,
+      indicatorColor: const Color(0xffded1f0),
+      indicatorShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      overlayColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.pressed)
+            ? const Color(0x305b3f91)
+            : null,
+      ),
       selectedIndex: index,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
       onDestinationSelected: onSelect,
@@ -28,47 +36,13 @@ class ClinicNavigation extends StatelessWidget {
           NavigationDestination(
             label: labels[i],
             tooltip: labels[i],
-            icon: SizedBox(
-              width: 50,
-              height: 36,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  if (mentor)
-                    Icon(
-                      [
-                        Icons.home_outlined,
-                        Icons.history,
-                        Icons.person_outline,
-                      ][i],
-                      size: 24,
-                      color: i == index
-                          ? const Color(0xffffde59)
-                          : Colors.white,
-                    )
-                  else
-                    SvgPicture.asset(
-                      'assets/mentee_home/${labels[i].toLowerCase()}.svg',
-                      width: 24,
-                      height: 24,
-                      colorFilter: ColorFilter.mode(
-                        i == index ? const Color(0xffffde59) : Colors.white,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                  if (i == index)
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Container(
-                        width: 12,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: const Color(0xffffde59),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ),
-                ],
+            icon: SvgPicture.asset(
+              'assets/mentee_home/${const ["home", "history", "profile"][i]}.svg',
+              width: 24,
+              height: 24,
+              colorFilter: ColorFilter.mode(
+                i == index ? const Color(0xff362646) : const Color(0xff655575),
+                BlendMode.srcIn,
               ),
             ),
           ),

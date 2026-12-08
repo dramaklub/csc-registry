@@ -29,7 +29,8 @@ class MenteeHome extends StatefulWidget {
   });
   final Future<bool?> Function(BuildContext) newRequest;
   final void Function(AppointmentSummary)? openHistory;
-  final void Function(String)? openRoom, openPending;
+  final ValueChanged<AppointmentSummary>? openRoom;
+  final ValueChanged<String>? openPending;
   final String name;
   final Stream<AppointmentFeed> Function() watchFeed;
   final VoidCallback? openProfile;
@@ -182,7 +183,7 @@ class _MenteeHomeState extends State<MenteeHome> {
                           const SizedBox(height: 12),
                           if (rooms.isEmpty) const Text('No active rooms.'),
                           for (final item in rooms)
-                            _RequestCard(item: item, openRoom: widget.openRoom),
+                            _RequestCard(item: item, openRoom: widget.openRoom == null ? null : (_) => widget.openRoom!(item)),
                         ],
                         if (history.isEmpty && historyOnly)
                           const EmptyHistory(),

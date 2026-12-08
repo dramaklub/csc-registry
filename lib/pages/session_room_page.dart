@@ -119,7 +119,9 @@ class SessionRoomPage extends StatefulWidget {
     this.id, {
     super.key,
     this.waitingTarget,
+    this.initialRoom,
   });
+  final AppointmentSummary? initialRoom;
   final String? waitingTarget;
   final AppointmentRepository repository;
   final String id;
@@ -127,14 +129,27 @@ class SessionRoomPage extends StatefulWidget {
   State<SessionRoomPage> createState() => _SessionRoomPageState();
 }
 
-class _SessionRoomPageState extends State<SessionRoomPage> {
+class _SessionRoomPageState extends State<SessionRoomPage>
+    with WidgetsBindingObserver {
   final refresh = StreamController<void>.broadcast();
   late final room = widget.repository.watchDetail(
     widget.id,
     refresh: refresh.stream,
   );
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) refresh.add(null);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     refresh.close();
     super.dispose();
   }
@@ -223,235 +238,253 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFAF9F6),
-    appBar: AppBar(
+  Widget build(BuildContext context) => StreamBuilder<AppointmentDetail?>(
+    stream: room,
+    builder: (context, snapshot) => Scaffold(
       backgroundColor: const Color(0xFFFAF9F6),
-      toolbarHeight: 48,
-      centerTitle: false,
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: SvgPicture.asset(
-            'assets/mentee_home/brand.svg',
-            width: 32,
-            height: 32,
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFFAF9F6),
+        toolbarHeight: 48,
+        centerTitle: snapshot.data?.status == AppointmentStatus.completed,
+        title: snapshot.data?.status == AppointmentStatus.completed
+            ? const Text('Session Log')
+            : null,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: SvgPicture.asset(
+              'assets/mentee_home/brand.svg',
+              width: 32,
+              height: 32,
+            ),
           ),
-        ),
-      ],
-    ),
-    body: SafeArea(
-      child: StreamBuilder<AppointmentDetail?>(
-        stream: room,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: TextButton(
-                onPressed: () => refresh.add(null),
-                child: const Text('Unable to load room · Retry'),
-              ),
-            );
-          }
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Padding(
-              padding: EdgeInsets.all(20),
-              child: FeedSkeleton(),
-            );
-          }
-          final r = snapshot.data;
-          if (r == null) {
-            return const Center(
-              child: Text('This room is no longer available.'),
-            );
-          }
-          final primary = r.mentors.where((m) => m.isPrimary).firstOrNull;
-          final viewer = widget.repository.client.auth.currentUser?.id;
-          if (viewer == r.menteeId && r.status == AppointmentStatus.pending) {
-            waitingForMentor = true;
-          }
-          if (waitingForMentor &&
-              (r.status == AppointmentStatus.accepted ||
-                  r.status == AppointmentStatus.inProgress)) {
-            waitingForMentor = false;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-                showClinicToast(
-                  context,
-                  'Your mentor confirmed the request.',
-                  kind: ToastKind.success,
+        ],
+      ),
+      body: SafeArea(
+        child: Builder(
+          builder: (context) {
+            if (snapshot.hasError) {
+              return Center(
+                child: TextButton(
+                  onPressed: () => refresh.add(null),
+                  child: const Text('Unable to load room · Retry'),
+                ),
+              );
+            }
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              final initial = widget.initialRoom;
+              if (initial != null &&
+                  initial.id == widget.id &&
+                  initial.status == AppointmentStatus.inProgress &&
+                  initial.startedAt != null) {
+                return SessionClock(
+                  start: initial.startedAt,
+                  serverTime: widget.repository.serverTime,
+                  topic: initial.topic,
+                  notesStarted: false,
                 );
               }
-            });
-          }
-          if ((r.status == AppointmentStatus.pending && viewer == r.menteeId) ||
-              r.status == AppointmentStatus.cancelled) {
-            return RequestSentPage(
-              key: ValueKey((r.id, r.targetMentorId)),
-              repository: widget.repository,
-              room: r,
-              topic: r.customTopic ?? r.topic,
-              target: widget.waitingTarget ?? 'Open to any mentor',
-              loadTargetName:
-                  r.targetMentorId == null || widget.waitingTarget != null
-                  ? null
-                  : () => widget.repository.loadMentorName(r.targetMentorId!),
-              scheduled: r.scheduledAt?.toLocal(),
-              cancel: () => widget.repository.cancel(r.id),
-            );
-          }
-          if (r.status == AppointmentStatus.inProgress) {
-            return TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.0, end: 1.0),
-              duration: Duration(
-                milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 280,
-              ),
-              builder: (_, value, child) => Opacity(
-                opacity: value,
-                child: Transform.translate(
-                  offset: Offset(0, 12 * (1 - value)),
-                  child: child,
-                ),
-              ),
-              child: SessionClock(
+              return const Padding(
+                padding: EdgeInsets.all(20),
+                child: FeedSkeleton(),
+              );
+            }
+            final r = snapshot.data;
+            if (r == null) {
+              return const Center(
+                child: Text('This room is no longer available.'),
+              );
+            }
+            final primary = r.mentors.where((m) => m.isPrimary).firstOrNull;
+            final viewer = widget.repository.client.auth.currentUser?.id;
+            if (viewer == r.menteeId && r.status == AppointmentStatus.pending) {
+              waitingForMentor = true;
+            }
+            if (waitingForMentor &&
+                (r.status == AppointmentStatus.accepted ||
+                    r.status == AppointmentStatus.inProgress)) {
+              waitingForMentor = false;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+                  showClinicToast(
+                    context,
+                    'Your mentor confirmed the request.',
+                    kind: ToastKind.success,
+                  );
+                }
+              });
+            }
+            if ((r.status == AppointmentStatus.pending &&
+                    viewer == r.menteeId) ||
+                r.status == AppointmentStatus.cancelled) {
+              return RequestSentPage(
+                key: ValueKey((r.id, r.targetMentorId)),
+                repository: widget.repository,
+                room: r,
+                topic: r.customTopic ?? r.topic,
+                target: widget.waitingTarget ?? 'Open to any mentor',
+                loadTargetName:
+                    r.targetMentorId == null || widget.waitingTarget != null
+                    ? null
+                    : () => widget.repository.loadMentorName(r.targetMentorId!),
+                scheduled: r.scheduledAt?.toLocal(),
+                cancel: () => widget.repository.cancel(r.id),
+              );
+            }
+            if (r.status == AppointmentStatus.inProgress) {
+              final clock = SessionClock(
                 start: r.startedAt,
+                serverTime: widget.repository.serverTime,
                 topic: r.customTopic ?? r.topic,
                 notesStarted: r.notesStarted,
                 onEnd: r.canFinalize ? () => endSession(r) : null,
-              ),
-            );
-          }
-          final undo =
-              r.status == AppointmentStatus.accepted &&
-              ((viewer == r.menteeId && r.menteeReady) ||
-                  (primary != null && viewer == primary.id && r.mentorReady));
-          return RequestReveal(
-            key: ValueKey((r.id, r.status)),
-            child: HandoffLayout(
-              status: r.status == AppointmentStatus.accepted
-                  ? 'Mentor confirmed'
-                  : r.status.name,
-              topic: r.customTopic ?? r.topic,
-              star: r.isStar == true,
-              children: [
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: const Text('Request details'),
-                  children: [
-                    HandoffRow(
-                      'When',
-                      Text(
-                        r.scheduledAt == null
-                            ? 'ASAP'
-                            : '${MaterialLocalizations.of(context).formatMediumDate(r.scheduledAt!.toLocal())} · ${TimeOfDay.fromDateTime(r.scheduledAt!.toLocal()).format(context)}',
-                      ),
-                    ),
-                    if (r.courseCode case final String code
-                        when code.isNotEmpty)
-                      HandoffRow('Course', Text(code)),
-                    if (r.professorName case final String name
-                        when name.isNotEmpty)
-                      HandoffRow('Professor', Text(name)),
-                  ],
+              );
+              if (widget.initialRoom?.status == AppointmentStatus.inProgress)
+                return clock;
+              return TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.0, end: 1.0),
+                duration: Duration(
+                  milliseconds: MediaQuery.disableAnimationsOf(context)
+                      ? 0
+                      : 280,
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    'Participants · ${[r.menteeReady, r.mentorReady].where((ready) => ready).length} of 2 ready',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                builder: (_, value, child) => Opacity(
+                  opacity: value,
+                  child: Transform.translate(
+                    offset: Offset(0, 12 * (1 - value)),
+                    child: child,
                   ),
                 ),
-                for (final entry in [
-                  (
-                    r.menteeName.trim().isEmpty ? 'Mentee' : r.menteeName,
-                    r.menteeReady,
-                    r.menteeId,
-                    false,
-                  ),
-                  (
-                    (primary?.name.trim().isEmpty ?? true)
-                        ? 'Mentor'
-                        : primary!.name,
-                    r.mentorReady,
-                    primary?.id,
-                    true,
-                  ),
-                ])
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: ParticipantAvatar(
-                      repository: widget.repository,
-                      id: entry.$3,
-                      name: entry.$1,
-                    ),
-                    title: Text(entry.$1),
-                    subtitle: Text(
-                      '${entry.$4 ? 'Mentor' : 'Mentee'}${entry.$3 == viewer ? ' · You' : ''}',
-                    ),
-                    onTap: entry.$3 == null
-                        ? null
-                        : () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ParticipantProfilePage(
-                                entry.$3!,
-                                mentor: entry.$4,
-                              ),
-                            ),
-                          ),
-                    trailing: r.status == AppointmentStatus.accepted
-                        ? AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 180),
-                            child: Chip(
-                              key: ValueKey(entry.$2),
-                              side: BorderSide.none,
-                              backgroundColor: entry.$2
-                                  ? const Color(0xffceeddb)
-                                  : const Color(0xffe4e3e5),
-                              avatar: Icon(
-                                entry.$2
-                                    ? Icons.check_circle_outline
-                                    : Icons.schedule,
-                                size: 16,
-                                color: entry.$2
-                                    ? const Color(0xff225d3a)
-                                    : const Color(0xff57545a),
-                              ),
-                              label: Text(entry.$2 ? 'Ready' : 'Not ready'),
-                            ),
-                          )
-                        : const Icon(Icons.chevron_right),
-                  ),
-              ],
-              actions: [
-                if (r.status == AppointmentStatus.completed)
-                  FilledButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => SessionHistoryPage(
-                          widget.repository,
-                          r.id,
-                          r.customTopic ?? r.topic,
-                          mentor: viewer != r.menteeId,
+                child: clock,
+              );
+            }
+            if (r.status == AppointmentStatus.completed) {
+              return SessionHistoryPage(
+                widget.repository,
+                r.id,
+                r.customTopic ?? r.topic,
+                mentor: viewer != r.menteeId,
+                embedded: true,
+              );
+            }
+            final undo =
+                r.status == AppointmentStatus.accepted &&
+                ((viewer == r.menteeId && r.menteeReady) ||
+                    (primary != null && viewer == primary.id && r.mentorReady));
+            return RequestReveal(
+              key: ValueKey((r.id, r.status)),
+              child: HandoffLayout(
+                status: r.status == AppointmentStatus.accepted
+                    ? 'Mentor confirmed'
+                    : r.status.name,
+                topic: r.customTopic ?? r.topic,
+                star: r.isStar == true,
+                children: [
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('Request details'),
+                    children: [
+                      HandoffRow(
+                        'When',
+                        Text(
+                          r.scheduledAt == null
+                              ? 'ASAP'
+                              : '${MaterialLocalizations.of(context).formatMediumDate(r.scheduledAt!.toLocal())} · ${TimeOfDay.fromDateTime(r.scheduledAt!.toLocal()).format(context)}',
                         ),
                       ),
+                      if (r.courseCode case final String code
+                          when code.isNotEmpty)
+                        HandoffRow('Course', Text(code)),
+                      if (r.professorName case final String name
+                          when name.isNotEmpty)
+                        HandoffRow('Professor', Text(name)),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      'Participants · ${[r.menteeReady, r.mentorReady].where((ready) => ready).length} of 2 ready',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
-                    child: const Text('View session history'),
                   ),
-                if (undo)
-                  OutlinedButton(
-                    onPressed: busy ? null : () => ready(true),
-                    child: Text(busy ? 'Updating…' : 'Mark unready'),
-                  )
-                else if (r.canReady)
-                  FilledButton(
-                    onPressed: busy ? null : () => ready(false),
-                    child: Text(busy ? 'Updating…' : 'Mark ready'),
-                  ),
-              ],
-            ),
-          );
-        },
+                  for (final entry in [
+                    (
+                      r.menteeName.trim().isEmpty ? 'Mentee' : r.menteeName,
+                      r.menteeReady,
+                      r.menteeId,
+                      false,
+                    ),
+                    (
+                      (primary?.name.trim().isEmpty ?? true)
+                          ? 'Mentor'
+                          : primary!.name,
+                      r.mentorReady,
+                      primary?.id,
+                      true,
+                    ),
+                  ])
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: ParticipantAvatar(
+                        repository: widget.repository,
+                        id: entry.$3,
+                        name: entry.$1,
+                      ),
+                      title: Text(entry.$1),
+                      subtitle: Text(
+                        '${entry.$4 ? 'Mentor' : 'Mentee'}${entry.$3 == viewer ? ' · You' : ''}',
+                      ),
+                      onTap: entry.$3 == null
+                          ? null
+                          : () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ParticipantProfilePage(
+                                  entry.$3!,
+                                  mentor: entry.$4,
+                                ),
+                              ),
+                            ),
+                      trailing: r.status == AppointmentStatus.accepted
+                          ? AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              child: Chip(
+                                key: ValueKey(entry.$2),
+                                side: BorderSide.none,
+                                backgroundColor: entry.$2
+                                    ? const Color(0xffceeddb)
+                                    : const Color(0xffe4e3e5),
+                                avatar: Icon(
+                                  entry.$2
+                                      ? Icons.check_circle_outline
+                                      : Icons.schedule,
+                                  size: 16,
+                                  color: entry.$2
+                                      ? const Color(0xff225d3a)
+                                      : const Color(0xff57545a),
+                                ),
+                                label: Text(entry.$2 ? 'Ready' : 'Not ready'),
+                              ),
+                            )
+                          : const Icon(Icons.chevron_right),
+                    ),
+                ],
+                actions: [
+                  if (undo)
+                    OutlinedButton(
+                      onPressed: busy ? null : () => ready(true),
+                      child: Text(busy ? 'Updating…' : 'Mark unready'),
+                    )
+                  else if (r.canReady)
+                    FilledButton(
+                      onPressed: busy ? null : () => ready(false),
+                      child: Text(busy ? 'Updating…' : 'Mark ready'),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     ),
   );
