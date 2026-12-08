@@ -1,3 +1,6 @@
+import '../widgets/participant_avatar.dart';
+import '../appointment_repository.dart';
+import '../widgets/handoff_layout.dart';
 import '../widgets/session_outcome_banner.dart';
 import '../appointment_detail.dart';
 import '../appointment_feed.dart';
@@ -10,7 +13,8 @@ import '../widgets/clinic_feedback.dart';
 class RequestSentPage extends StatefulWidget {
   const RequestSentPage({
     super.key,
-    this.embedded = false,
+    this.asSheet = false,
+    required this.repository,
     this.room,
     required this.topic,
     required this.target,
@@ -18,7 +22,8 @@ class RequestSentPage extends StatefulWidget {
     required this.scheduled,
     required this.cancel,
   });
-  final bool embedded;
+  final bool asSheet;
+  final AppointmentRepository repository;
   final AppointmentDetail? room;
   final String topic, target;
   final Future<String?> Function()? loadTargetName;
@@ -29,18 +34,37 @@ class RequestSentPage extends StatefulWidget {
 }
 
 class _RequestSentPageState extends State<RequestSentPage> {
+  late final requestedAt = Future<DateTime?>.sync(
+    () => widget.repository.loadRequestedAt(widget.room!.id),
+  );
   late final targetName = widget.loadTargetName?.call();
 
-  Widget mentorName() => targetName == null
-      ? Text(widget.target)
-      : FutureBuilder<String?>(
-          future: targetName,
-          builder: (_, snapshot) => Text(
-            snapshot.connectionState == ConnectionState.waiting
-                ? 'Loading mentor…'
-                : snapshot.data ?? 'Mentor name unavailable',
+  Widget mentorName() => FutureBuilder<String?>(
+    future: targetName,
+    builder: (context, snapshot) {
+      final id = widget.room?.targetMentorId;
+      final name = targetName == null
+          ? widget.target
+          : snapshot.data ??
+                (snapshot.connectionState == ConnectionState.waiting
+                    ? 'Loading mentor…'
+                    : 'Mentor name unavailable');
+      if (id == null) return Text(name);
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ParticipantAvatar(
+            repository: widget.repository,
+            id: id,
+            name: snapshot.data ?? (targetName == null ? widget.target : ''),
+            radius: 16,
           ),
-        );
+          const SizedBox(width: 8),
+          Flexible(child: Text(name)),
+        ],
+      );
+    },
+  );
   bool busy = false;
   Future<void> cancel() async {
     if (busy) return;
@@ -57,7 +81,7 @@ class _RequestSentPageState extends State<RequestSentPage> {
       await widget.cancel();
       if (mounted) {
         showClinicToast(context, 'Request cancelled.', kind: ToastKind.notice);
-        Navigator.pop(context, true);
+        Navigator.pop(context);
       }
     } catch (_) {
       if (mounted) {
@@ -78,141 +102,101 @@ class _RequestSentPageState extends State<RequestSentPage> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !busy,
-    child: Scaffold(
-      backgroundColor: const Color(0xfffaf9f6),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.room == null ||
-                  widget.room?.status == AppointmentStatus.cancelled)
-                FilledButton(
-                  onPressed: busy ? null : () => Navigator.pop(context, true),
-                  child: Text(
-                    widget.room?.status == AppointmentStatus.cancelled
-                        ? 'Back to History'
-                        : 'Back to home',
-                  ),
-                ),
-              if (widget.room?.status != AppointmentStatus.cancelled)
-                FilledButton.tonal(
-                  onPressed: busy ? null : cancel,
-                  child: Text(busy ? 'Cancelling…' : 'Cancel request'),
-                ),
-            ],
-          ),
-        ),
-      ),
-      appBar: widget.embedded
-          ? null
-          : AppBar(title: const Text('Request sent'), centerTitle: true),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
+  Widget build(BuildContext context) {
+    final room = widget.room;
+    if (room?.status != AppointmentStatus.cancelled) {
+      return PopScope(
+        canPop: !busy,
+        child: HandoffLayout(
+          compact: widget.asSheet,
+          status: 'Request sent',
+          topic: 'Waiting for a mentor',
+          star: false,
           children: [
-            if (widget.room case final r?) ...[
-              if (r.status == AppointmentStatus.cancelled)
-                const SessionOutcomeBanner(cancelled: true)
-              else
-                const Text(
-                  '◷ Pending',
-                  style: TextStyle(color: Color(0xff5b3f91)),
-                ),
-              const SizedBox(height: 16),
-              Text(
-                widget.topic,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Participants',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              for (final p in [
-                (r.menteeId, r.menteeName, false),
-                for (final m in r.mentors) (m.id, m.name, true),
-              ])
-                ListTile(
-                  title: Text(p.$2),
-                  subtitle: Text(p.$3 ? 'Mentor' : 'Mentee'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ParticipantProfilePage(p.$1, mentor: p.$3),
+            HandoffTitle(widget.topic, star: room?.isStar == true, size: 20),
+            const SizedBox(height: 4),
+            HandoffRow.when(Text(schedule)),
+            HandoffRow('Requested mentor', mentorName()),
+            if (room != null)
+              FutureBuilder<DateTime?>(
+                future: requestedAt,
+                builder: (context, s) {
+                  final date = s.data;
+                  if (date == null) return const SizedBox.shrink();
+                  return HandoffRow.requested(
+                    Text(
+                      '${MaterialLocalizations.of(context).formatMediumDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}',
                     ),
-                  ),
-                ),
-              Card(
-                color: const Color(0xFFF0ECF4),
-                elevation: 0,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Request details',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text('Topic · ${r.topic}'),
-                      Text('Schedule · $schedule'),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Mentor'),
-                        subtitle: mentorName(),
-                      ),
-                      if (r.courseCode != null)
-                        Text('Course · ${r.courseCode}'),
-                      if (r.professorName != null)
-                        Text('Professor · ${r.professorName}'),
-                    ],
-                  ),
-                ),
+                  );
+                },
               ),
-            ] else
-              Card(
-                color: const Color(0xFFEEE7F5),
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.schedule, color: Color(0xFF5B3F91)),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Waiting for a mentor',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ],
-                  ),
-                ),
+            if ((room?.courseCode ?? '').isNotEmpty ||
+                (room?.professorName ?? '').isNotEmpty)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Request details'),
+                children: [
+                  if (room?.courseCode case final String code
+                      when code.isNotEmpty)
+                    HandoffRow('Course', Text(code)),
+                  if (room?.professorName case final String name
+                      when name.isNotEmpty)
+                    HandoffRow('Professor', Text(name)),
+                ],
               ),
-            if (widget.room == null) ...[
-              ListTile(
-                title: const Text('Topic'),
-                subtitle: Text(widget.topic),
-              ),
-              ListTile(
-                title: const Text('When'),
-                subtitle: Text(
-                  widget.scheduled == null
-                      ? 'ASAP'
-                      : '${MaterialLocalizations.of(context).formatMediumDate(widget.scheduled!)} · ${TimeOfDay.fromDateTime(widget.scheduled!).format(context)}',
-                ),
-              ),
-              ListTile(title: const Text('Mentor'), subtitle: mentorName()),
-            ],
+          ],
+          actions: [
+            FilledButton(
+              onPressed: busy ? null : () => Navigator.pop(context),
+              child: const Text('Back to home'),
+            ),
+            OutlinedButton(
+              onPressed: busy ? null : cancel,
+              child: Text(busy ? 'Cancelling…' : 'Cancel request'),
+            ),
           ],
         ),
-      ),
-    ),
-  );
+      );
+    }
+    return HandoffLayout(
+      status: 'Request details',
+      topic: widget.topic,
+      star: room?.isStar == true,
+      children: [
+        const SessionOutcomeBanner(cancelled: true),
+        HandoffRow.when(Text(schedule)),
+        HandoffRow('Mentor', mentorName()),
+        if (room?.courseCode case final String code when code.isNotEmpty)
+          HandoffRow('Course', Text(code)),
+        if (room?.professorName case final String name when name.isNotEmpty)
+          HandoffRow('Professor', Text(name)),
+        for (final p in [
+          (room!.menteeId, room.menteeName, false),
+          for (final m in room.mentors) (m.id, m.name, true),
+        ])
+          ListTile(
+            leading: ParticipantAvatar(
+              repository: widget.repository,
+              id: p.$1,
+              name: p.$2,
+            ),
+            title: Text(p.$2),
+            subtitle: Text(p.$3 ? 'Mentor' : 'Mentee'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ParticipantProfilePage(p.$1, mentor: p.$3),
+              ),
+            ),
+          ),
+      ],
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Back to History'),
+        ),
+      ],
+    );
+  }
 }

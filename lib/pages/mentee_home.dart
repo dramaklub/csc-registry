@@ -24,11 +24,12 @@ class MenteeHome extends StatefulWidget {
     this.profileTab,
     required this.newRequest,
     this.openRoom,
+    this.openPending,
     this.openHistory,
   });
   final Future<bool?> Function(BuildContext) newRequest;
   final void Function(AppointmentSummary)? openHistory;
-  final void Function(String)? openRoom;
+  final void Function(String)? openRoom, openPending;
   final String name;
   final Stream<AppointmentFeed> Function() watchFeed;
   final VoidCallback? openProfile;
@@ -164,7 +165,10 @@ class _MenteeHomeState extends State<MenteeHome> {
                               child: const Text('No pending requests yet.'),
                             ),
                           for (final item in pending)
-                            _RequestCard(item: item, openRoom: widget.openRoom),
+                            _RequestCard(
+                              item: item,
+                              openRoom: widget.openPending,
+                            ),
                           const SizedBox(height: 18),
                           const Text(
                             'Active rooms',

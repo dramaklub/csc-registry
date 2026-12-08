@@ -1,3 +1,6 @@
+import '../widgets/profile_type.dart';
+
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -23,16 +26,20 @@ class AvailabilityPage extends StatefulWidget {
 }
 
 class _AvailabilityState extends State<AvailabilityPage> {
-  late int day = widget.day;
+  late int? expandedDay = widget.day;
   late final slots = {
     for (final e in widget.initial.entries) e.key: [...e.value],
   };
-  Future<void> edit([Slot? old]) async {
+  Future<void> edit(int day, [Slot? old]) async {
     final result = await showModalBottomSheet<Slot>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
+      backgroundColor: const Color(0xfffaf9f6),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (_) =>
           TimeSlotSheet(day: day, old: old, windows: slots[day] ?? []),
     );
@@ -48,13 +55,22 @@ class _AvailabilityState extends State<AvailabilityPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xfffaf9f6),
-    appBar: AppBar(title: const Text('Weekly availability')),
+    appBar: AppBar(
+      toolbarHeight: 48,
+      backgroundColor: const Color(0xfffaf9f6),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: SvgPicture.asset('assets/mentee_home/brand.svg', width: 28),
+        ),
+      ],
+    ),
     bottomNavigationBar: SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: FilledButton(
           onPressed: () => Navigator.pop(context, slots),
-          child: const Text('Save availability'),
+          child: const Text('Use these hours'),
         ),
       ),
     ),
@@ -64,100 +80,85 @@ class _AvailabilityState extends State<AvailabilityPage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text(
-              'Weekly availability',
-              style: Theme.of(context).textTheme.headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
+            const Text('Weekly availability', style: ProfileType.title),
             const SizedBox(height: 10),
             const Text('Philippine time · UTC+8'),
             const SizedBox(height: 16),
-            for (final group in [
-              [1, 2, 3, 4],
-              [5, 6, 7],
-            ])
-              Row(
-                children: [
-                  for (final d in group)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.all(3),
-                        child: TextButton(
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 62),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                              horizontal: 2,
-                            ),
-                            backgroundColor: d == day
-                                ? const Color(0xffe4d9f3)
-                                : const Color(0xFFF0ECF4),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () => setState(() => day = d),
-                          child: Column(
-                            children: [
-                              Text(weekdays[d - 1].substring(0, 3)),
-                              Text(
-                                (slots[d] ?? []).isEmpty
-                                    ? '—'
-                                    : '${slots[d]!.length}',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            const SizedBox(height: 16),
-            Text(
-              weekdays[day - 1],
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            if ((slots[day] ?? []).isEmpty)
-              const Card(
-                elevation: 0,
-                color: Color(0xFFF0ECF4),
-                child: ListTile(
-                  contentPadding: EdgeInsets.all(16),
-                  title: Text('No hours yet'),
-                  subtitle: Text('Add a time slot when you’re free to mentor.'),
-                ),
-              ),
-            for (final w in slots[day] ?? <Slot>[])
-              Card(
-                child: ListTile(
-                  title: Text(
-                    '${slotTime(context, w.$1)} – ${slotTime(context, w.$2)}',
-                  ),
-                  onTap: () => edit(w),
-                  trailing: IconButton(
-                    tooltip: 'Remove time slot',
-                    icon: const Icon(Icons.close),
-                    onPressed: () => setState(() => slots[day]!.remove(w)),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 12),
-            FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                backgroundColor: const Color(0xFFF0ECF4),
-                foregroundColor: const Color(0xff5b3f91),
-              ),
-              onPressed: edit,
-              icon: const Icon(Icons.add),
-              label: const Text('Add time slot'),
-            ),
+            for (int day = 1; day <= 7; day++) dayRow(day),
           ],
         ),
       ),
     ),
   );
+  Widget dayRow(int day) {
+    final expanded = expandedDay == day;
+    final windows = slots[day] ?? const <Slot>[];
+    final count = windows.length;
+    return Material(
+      color: expanded ? const Color(0xffeee7f5) : Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            expanded: expanded,
+            child: ListTile(
+              title: Text(
+                weekdays[day - 1],
+                style: const TextStyle(
+                  fontFamily: 'Nunito',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    count == 0
+                        ? '—'
+                        : '$count ${count == 1 ? 'slot' : 'slots'}',
+                    style: ProfileType.label,
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                ],
+              ),
+              onTap: () => setState(() => expandedDay = expanded ? null : day),
+            ),
+          ),
+          if (expanded) ...[
+            for (final window in windows)
+              ListTile(
+                contentPadding: const EdgeInsets.only(left: 24, right: 8),
+                title: Text(
+                  '${slotTime(context, window.$1)} – ${slotTime(context, window.$2)}',
+                ),
+                onTap: () => edit(day, window),
+                trailing: IconButton(
+                  tooltip: 'Remove time slot',
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () => setState(() => slots[day]!.remove(window)),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: TextButton.icon(
+                  onPressed: () => edit(day),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add time slot'),
+                ),
+              ),
+            ),
+          ] else
+            const Divider(height: 1, indent: 16, endIndent: 16),
+        ],
+      ),
+    );
+  }
 }
 
 class TimeSlotSheet extends StatefulWidget {
@@ -224,10 +225,7 @@ class _TimeSlotState extends State<TimeSlotSheet> {
               LengthLimitingTextInputFormatter(2),
             ],
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              filled: true,
-              border: OutlineInputBorder(borderSide: BorderSide.none),
-            ),
+            decoration: const InputDecoration(border: InputBorder.none),
           ),
           IconButton(
             tooltip: 'Decrease ${hour ? "hour" : "minute"}',
@@ -262,31 +260,40 @@ class _TimeSlotState extends State<TimeSlotSheet> {
           children: [
             Text(
               widget.old == null ? 'Add time slot' : 'Edit time slot',
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: ProfileType.section,
             ),
             Text('${weekdays[widget.day - 1]} · Philippine time'),
             for (int i = 0; i < 2; i++) ...[
               const SizedBox(height: 12),
-              Text(i == 0 ? 'Start' : 'End'),
-              Row(
-                children: [
-                  number(i * 2),
-                  const Text(' : '),
-                  number(i * 2 + 1),
-                  const SizedBox(width: 8),
-                  Column(
-                    children: [
-                      for (final p in [false, true])
-                        ChoiceChip(
-                          label: Text(p ? 'PM' : 'AM'),
-                          selected: pm[i] == p,
-                          onSelected: (_) => setState(() => pm[i] = p),
-                        ),
-                    ],
-                  ),
-                ],
+              Text(i == 0 ? 'Start' : 'End', style: ProfileType.section),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xfff0edf3),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    number(i * 2),
+                    const Text(' : '),
+                    number(i * 2 + 1),
+                    const SizedBox(width: 8),
+                    Column(
+                      children: [
+                        for (final p in [false, true])
+                          ChoiceChip(
+                            label: Text(p ? 'PM' : 'AM'),
+                            selected: pm[i] == p,
+                            onSelected: (_) => setState(() => pm[i] = p),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
+            const SizedBox(height: 16),
             if (error != null)
               Text(
                 error,
@@ -296,9 +303,12 @@ class _TimeSlotState extends State<TimeSlotSheet> {
               onPressed: error != null
                   ? null
                   : () => Navigator.pop(context, (a!, b!)),
-              child: const Text('Save time slot'),
+              child: Text(
+                widget.old == null ? 'Add time slot' : 'Save time slot',
+              ),
             ),
-            TextButton(
+            const SizedBox(height: 10),
+            OutlinedButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancel'),
             ),

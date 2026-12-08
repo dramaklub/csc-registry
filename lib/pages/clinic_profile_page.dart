@@ -1,3 +1,4 @@
+import '../widgets/profile_type.dart';
 import 'availability_page.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
@@ -35,6 +36,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
   String first = '', last = '', course = '', bio = '';
   int? year;
   bool busy = false;
+  late bool expertiseOpen = widget.setup;
   bool get mentor => widget.role == 'mentor';
   late Future<List<String>> data = load();
   Future<List<String>> load() async {
@@ -182,7 +184,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
   Widget labeledField(String label, Widget field) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      Text(label, style: ProfileType.label),
       const SizedBox(height: 8),
       field,
     ],
@@ -196,14 +198,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontFamily: 'Nunito',
-            fontSize: 19,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        Text(title, style: ProfileType.section),
         for (final field in fields) ...[const SizedBox(height: 12), field],
       ],
     ),
@@ -214,10 +209,10 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     floatingLabelBehavior: FloatingLabelBehavior.always,
     contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
     filled: true,
-    fillColor: Colors.white,
+    fillColor: const Color(0xfff0edf3),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xffdcd5e5)),
+      borderSide: BorderSide.none,
     ),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
@@ -240,7 +235,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
             ),
           ),
         ],
-        title: Text(widget.setup ? 'Set up your profile' : 'Edit profile'),
+        toolbarHeight: 48,
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -291,7 +286,12 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                     child: ListView(
                       padding: const EdgeInsets.all(20),
                       children: [
-                        section('Personal Info', [
+                        Text(
+                          widget.setup ? 'Set up your profile' : 'Edit profile',
+                          style: ProfileType.title,
+                        ),
+                        const Divider(height: 36),
+                        section('Personal info', [
                           fieldPair(
                             labeledField(
                               'First name',
@@ -313,93 +313,119 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                               ),
                             ),
                           ),
-                          const Text(
+                          labeledField(
                             'Short bio (optional)',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          TextFormField(
-                            initialValue: bio,
-                            maxLines: 2,
-                            decoration: decoration('Short bio (optional)'),
-                            onChanged: (v) => bio = v,
+                            TextFormField(
+                              initialValue: bio,
+                              maxLines: 2,
+                              decoration: decoration('Short bio (optional)'),
+                              onChanged: (v) => bio = v,
+                            ),
                           ),
                         ]),
                         section('Studies', [
-                          fieldPair(
-                            labeledField(
-                              'Course or program',
-                              TextFormField(
-                                initialValue: course,
-                                decoration: decoration('Course or program'),
-                                onChanged: (v) => course = v,
-                              ),
+                          labeledField(
+                            'Course or program',
+                            TextFormField(
+                              initialValue: course,
+                              decoration: decoration('Course or program'),
+                              onChanged: (v) => course = v,
                             ),
-                            labeledField(
-                              'Year level',
-                              DropdownButtonFormField<int>(
-                                initialValue: year?.clamp(1, 5),
-                                decoration: decoration('Year level'),
-                                items: [
-                                  for (int i = 1; i <= 5; i++)
-                                    DropdownMenuItem(
-                                      value: i,
-                                      child: Text(yearLabel(i)),
-                                    ),
-                                ],
-                                onChanged: (v) => year = v,
-                              ),
+                          ),
+                          labeledField(
+                            'Year level',
+                            DropdownButtonFormField<int>(
+                              initialValue: year?.clamp(1, 5),
+                              decoration: decoration('Year level'),
+                              items: [
+                                for (int i = 1; i <= 5; i++)
+                                  DropdownMenuItem(
+                                    value: i,
+                                    child: Text(yearLabel(i)),
+                                  ),
+                              ],
+                              onChanged: (v) => year = v,
                             ),
                           ),
                         ]),
                         section('Links', [
-                          const Text(
-                            'GitHub Link',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          TextFormField(
-                            initialValue: socialUrl,
-                            keyboardType: TextInputType.url,
-                            decoration: decoration('GitHub Link'),
-                            validator: (v) =>
-                                (v ?? '').trim().isEmpty ||
-                                    v!.trim() == originalLink ||
-                                    (publicProfileLink(v)?.host.toLowerCase() ==
-                                            'github.com' &&
-                                        publicProfileLink(v)!.pathSegments
-                                            .any((s) => s.isNotEmpty))
-                                ? null
-                                : 'Enter a GitHub link, such as https://github.com/username.',
-                            onChanged: (v) => socialUrl = v,
+                          labeledField(
+                            'GitHub link',
+                            TextFormField(
+                              initialValue: socialUrl,
+                              keyboardType: TextInputType.url,
+                              decoration: decoration('GitHub Link'),
+                              validator: (v) =>
+                                  (v ?? '').trim().isEmpty ||
+                                      v!.trim() == originalLink ||
+                                      (publicProfileLink(v)?.host
+                                                  .toLowerCase() ==
+                                              'github.com' &&
+                                          publicProfileLink(v)!.pathSegments
+                                              .any((s) => s.isNotEmpty))
+                                  ? null
+                                  : 'Enter a GitHub link, such as https://github.com/username.',
+                              onChanged: (v) => socialUrl = v,
+                            ),
                           ),
                         ]),
                         if (mentor) ...[
-                          section('Expertise', [
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              children: [
-                                for (final t in s.data!.where(
-                                  (t) => t != 'Other',
-                                ))
-                                  FilterChip(
-                                    label: Text(expertiseOptions[t] ?? t),
-                                    selected: selected.contains(t),
-                                    side: BorderSide.none,
-                                    onSelected: (v) => setState(() {
-                                      if (v) {
-                                        selected.add(t);
-                                      } else {
-                                        selected.remove(t);
-                                      }
-                                    }),
-                                  ),
-                              ],
+                          ExpansionTile(
+                            key: const PageStorageKey('profile-expertise'),
+                            initiallyExpanded: widget.setup,
+                            onExpansionChanged: (open) =>
+                                setState(() => expertiseOpen = open),
+                            tilePadding: EdgeInsets.zero,
+                            expandedAlignment: Alignment.centerLeft,
+                            childrenPadding: const EdgeInsets.only(bottom: 16),
+                            title: const Text(
+                              'Expertise',
+                              style: ProfileType.section,
                             ),
-                          ]),
+                            subtitle: expertiseOpen
+                                ? null
+                                : Text(
+                                    selected.isEmpty
+                                        ? 'No specialties selected'
+                                        : selected
+                                              .map(
+                                                (key) =>
+                                                    expertiseOptions[key] ??
+                                                    key,
+                                              )
+                                              .join(' · '),
+                                  ),
+                            children: [
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: [
+                                  for (final t in s.data!.where(
+                                    (t) => t != 'Other',
+                                  ))
+                                    FilterChip(
+                                      label: Text(expertiseOptions[t] ?? t),
+                                      selected: selected.contains(t),
+                                      side: BorderSide.none,
+                                      onSelected: (v) => setState(() {
+                                        if (v) {
+                                          selected.add(t);
+                                        } else {
+                                          selected.remove(t);
+                                        }
+                                      }),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
                           if (!widget.setup || availabilityReviewed)
                             ListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: const Text('Weekly availability'),
+                              title: const Text(
+                                'Weekly availability',
+                                style: ProfileType.section,
+                              ),
                               subtitle: Text(
                                 '${hours.values.fold<int>(0, (n, w) => n + w.length)} time slots · Philippine time',
                               ),

@@ -32,6 +32,24 @@ class AppointmentRepository {
 
   Future<String> unready(String id) => act('unready', {'appointment_id': id});
 
+  Future<DateTime?> loadRequestedAt(String id) async {
+    final row = await client
+        .from('appointments')
+        .select('created_at')
+        .eq('id', id)
+        .maybeSingle();
+    return DateTime.tryParse(row?['created_at'] as String? ?? '')?.toLocal();
+  }
+
+  Future<String?> loadPhotoUrl(String id) async {
+    final profile = await client
+        .from('users')
+        .select('photo_url')
+        .eq('id', id)
+        .maybeSingle();
+    return profile?['photo_url'] as String?;
+  }
+
   Future<String?> loadMentorName(String id) async {
     final row = await client
         .from('users')

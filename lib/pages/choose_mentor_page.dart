@@ -1,3 +1,5 @@
+import '../widgets/request_type.dart';
+import '../widgets/participant_avatar.dart';
 import '../widgets/request_reveal.dart';
 import '../widgets/clinic_connection.dart';
 import 'mentor_preview.dart';
@@ -8,7 +10,6 @@ import '../appointment_repository.dart';
 import '../appointment_detail.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
-import 'session_room_page.dart';
 
 class ChooseMentorPage extends StatefulWidget {
   const ChooseMentorPage({
@@ -42,22 +43,14 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
 
   bool busy = false;
 
-  Future<void> submit(String target) async {
+  Future<void> submit() async {
     if (!allowOnlineSubmit(context)) return;
     if (busy) return;
     setState(() => busy = true);
     try {
       final id = await widget.send(selected);
       if (!mounted) return;
-      final repository = widget.repository;
-      await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              SessionRoomPage(repository, id, waitingTarget: target),
-        ),
-      );
-      if (mounted) Navigator.pop(context, true);
+      Navigator.pop(context, id);
     } catch (_) {
       if (mounted) {
         setState(() => busy = false);
@@ -76,8 +69,8 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
         ? const ClinicTransition('Sending your request…')
         : Scaffold(
             appBar: AppBar(
-              title: const Text('Choose a mentor'),
-              centerTitle: true,
+              toolbarHeight: 48,
+              backgroundColor: const Color(0xfffaf9f6),
             ),
             body: SafeArea(
               child: FutureBuilder<List<EligibleMentor>>(
@@ -110,98 +103,167 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                       );
                       return name == 0 ? a.id.compareTo(b.id) : name;
                     });
-                  final options = <({String? id, String label, String detail})>[
-                    (
-                      id: null,
-                      label: 'Open to any mentor',
-                      detail: 'Any mentor can claim this request.',
-                    ),
-                    for (final m in available)
-                      (
-                        id: m.id,
-                        label: m.name.trim().isEmpty ? 'Mentor' : m.name,
-                        detail: m.matches(widget.topic, local).isEmpty
-                            ? ''
-                            : 'RECOMMENDED',
-                      ),
-                  ];
-                  return ListView(
-                    padding: const EdgeInsets.all(20),
+                  final options =
+                      <
+                        ({
+                          String? id,
+                          String label,
+                          String detail,
+                          String? photo,
+                        })
+                      >[
+                        (
+                          id: null,
+                          label: 'Open to any mentor',
+                          detail: '',
+                          photo: null,
+                        ),
+                        for (final m in available)
+                          (
+                            id: m.id,
+                            photo: m.photoUrl?.trim(),
+                            label: m.name.trim().isEmpty ? 'Mentor' : m.name,
+                            detail: m.matches(widget.topic, local).isEmpty
+                                ? ''
+                                : 'Recommended',
+                          ),
+                      ];
+                  return Column(
                     children: [
-                      const LinearProgressIndicator(value: 1),
-                      const SizedBox(height: 24),
-                      Text(
-                        'Find your mentor',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-
-                      const SizedBox(height: 20),
-                      if (available.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: Text('No mentor profiles are available yet.'),
-                        ),
-                      for (final option in options)
-                        AnimatedContainer(
-                          duration: Duration(
-                            milliseconds:
-                                MediaQuery.disableAnimationsOf(context)
-                                ? 0
-                                : 200,
-                          ),
-                          curve: Curves.easeInOut,
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            color: option.id == selected
-                                ? const Color(0xFFE3D5F3)
-                                : const Color(0xFFF0EDF3),
-                          ),
-                          child: ListTile(
-                            selected: option.id == selected,
-                            title: Text(option.label),
-                            subtitle: option.detail.isEmpty
-                                ? null
-                                : Text(option.detail),
-                            trailing: RequestReveal(
-                              key: ValueKey(option.id == selected),
-                              child: Icon(
-                                option.id == selected
-                                    ? Icons.check_circle_rounded
-                                    : Icons.chevron_right_rounded,
-                              ),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.all(20),
+                          children: [
+                            const LinearProgressIndicator(value: 1),
+                            const SizedBox(height: 24),
+                            Text(
+                              'Find your mentor',
+                              style: RequestType.heading,
                             ),
-                            onTap: () async {
-                              if (option.id == null) {
-                                selectMentor(null);
-                                return;
-                              }
-                              final mentor = available.firstWhere(
-                                (m) => m.id == option.id,
-                              );
-                              final chosen = await showModalBottomSheet<bool>(
-                                context: context,
-                                isScrollControlled: true,
-                                useSafeArea: true,
-                                showDragHandle: true,
-                                builder: (_) => MentorPreview(mentor, local),
-                              );
-                              if (mounted && chosen == true) {
-                                selectMentor(mentor.id);
-                              }
-                            },
+
+                            const SizedBox(height: 20),
+                            if (available.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  'No mentor profiles are available yet.',
+                                ),
+                              ),
+                            for (final option in options)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 2),
+                                child: Material(
+                                  animationDuration: Duration(
+                                    milliseconds:
+                                        MediaQuery.disableAnimationsOf(context)
+                                        ? 0
+                                        : 200,
+                                  ),
+                                  borderRadius: BorderRadius.circular(20),
+                                  clipBehavior: Clip.antiAlias,
+                                  color: option.id == selected
+                                      ? const Color(0xFFE3D5F3)
+                                      : Colors.transparent,
+                                  child: ListTile(
+                                    selected: option.id == selected,
+                                    minVerticalPadding: 8,
+                                    minTileHeight: 68,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    leading: option.id == null
+                                        ? const CircleAvatar(
+                                            radius: 17,
+                                            backgroundColor: Color(0xffeee7f5),
+                                            child: Icon(
+                                              Icons.all_inclusive,
+                                              size: 18,
+                                            ),
+                                          )
+                                        : ParticipantAvatar(
+                                            name: option.label,
+                                            url: option.photo,
+                                            radius: 17,
+                                          ),
+                                    title: Text(
+                                      option.label,
+                                      style: RequestType.control,
+                                    ),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (option.detail.isNotEmpty)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xffeee7f5),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              option.detail,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Color(0xff513878),
+                                              ),
+                                            ),
+                                          ),
+                                        RequestReveal(
+                                          key: ValueKey(option.id == selected),
+                                          child: Icon(
+                                            option.id == selected
+                                                ? Icons.check_rounded
+                                                : Icons.chevron_right_rounded,
+                                            size: 20,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    onTap: () async {
+                                      if (option.id == null) {
+                                        selectMentor(null);
+                                        return;
+                                      }
+                                      final mentor = available.firstWhere(
+                                        (m) => m.id == option.id,
+                                      );
+                                      final chosen =
+                                          await showModalBottomSheet<bool>(
+                                            context: context,
+                                            isScrollControlled: true,
+                                            useSafeArea: true,
+                                            showDragHandle: true,
+                                            builder: (_) =>
+                                                MentorPreview(mentor, local),
+                                          );
+                                      if (mounted && chosen == true) {
+                                        selectMentor(mentor.id);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 54,
+                          child: FilledButton(
+                            onPressed: !options.any((o) => o.id == selected)
+                                ? null
+                                : submit,
+                            child: const Text(
+                              'Send request',
+                              style: RequestType.action,
+                            ),
                           ),
                         ),
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        onPressed: !options.any((o) => o.id == selected)
-                            ? null
-                            : () => submit(
-                                options
-                                    .firstWhere((o) => o.id == selected)
-                                    .label,
-                              ),
-                        child: const Text('Send request'),
                       ),
                     ],
                   );

@@ -59,82 +59,80 @@ class _SessionClockState extends State<SessionClock> {
         if (delta.dy < -64 && -delta.dy > delta.dx.abs() * 1.5)
           widget.onEnd?.call();
       },
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 40,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECE5F4),
-                  borderRadius: BorderRadius.circular(32),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.timelapse_rounded,
-                      color: Color(0xff5b3f91),
-                      size: 36,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 40,
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Session in progress',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECE5F4),
+                      borderRadius: BorderRadius.circular(32),
                     ),
-                    const SizedBox(height: 12),
-                    if (start == null)
-                      const Text('Time since opening this room'),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        '${two(seconds ~/ 3600)}:${two(seconds ~/ 60 % 60)}:${two(seconds % 60)}',
-                        style: const TextStyle(
-                          fontSize: 72,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -2,
-                          color: Color(0xFF443064),
-                          fontFeatures: [FontFeature.tabularFigures()],
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Session in progress',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                    ),
-                    Text(widget.topic, textAlign: TextAlign.center),
-
-                    if (widget.onEnd != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 32),
-                        child: FilledButton.tonalIcon(
-                          onPressed: widget.onEnd,
-                          icon: const Icon(Icons.keyboard_double_arrow_up),
-                          label: const Text('Swipe up for notes'),
+                        const SizedBox(height: 12),
+                        if (start == null)
+                          const Text('Time since opening this room'),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '${two(seconds ~/ 3600)}:${two(seconds ~/ 60 % 60)}:${two(seconds % 60)}',
+                            style: const TextStyle(
+                              fontSize: 72,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -2,
+                              color: Color(0xFF443064),
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              if (widget.notesStarted && widget.onEnd == null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: const Text(
-                      'Your mentor has started the session notes.',
-                      textAlign: TextAlign.center,
+                        Text(widget.topic, textAlign: TextAlign.center),
+                      ],
                     ),
                   ),
-                ),
-            ],
+                  if (widget.notesStarted && widget.onEnd == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: const Text(
+                          'Your mentor has started the session notes.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
+          if (widget.onEnd != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: OutlinedButton.icon(
+                onPressed: widget.onEnd,
+                icon: const Icon(Icons.keyboard_double_arrow_up),
+                label: const Text('Swipe up for notes'),
+              ),
+            ),
+        ],
       ),
     );
   }

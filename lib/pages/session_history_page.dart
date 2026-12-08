@@ -1,3 +1,5 @@
+import '../widgets/participant_avatar.dart';
+import '../widgets/handoff_layout.dart';
 import '../widgets/clinic_connection.dart';
 import '../widgets/session_outcome_banner.dart';
 
@@ -110,7 +112,7 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
     child: Scaffold(
       backgroundColor: const Color(0xfffaf9f6),
       appBar: AppBar(
-        title: Text(feedbackOpen ? 'Session feedback' : 'Session detail'),
+        toolbarHeight: 48,
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -150,7 +152,16 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                   child: ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
-                      const SessionOutcomeBanner(cancelled: false),
+                      Text(
+                        feedbackOpen ? 'Session feedback' : 'Session detail',
+                        style: const TextStyle(
+                          color: Color(0xff654781),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      if (!feedbackOpen)
+                        const SessionOutcomeBanner(cancelled: false),
 
                       const SizedBox(height: 20),
                       FutureBuilder<AppointmentDetail?>(
@@ -167,36 +178,16 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      r.topic,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .headlineMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                    ),
-                                  ),
-                                  if (h.isStar == true)
-                                    const Chip(
-                                      label: Text('STAR'),
-                                      backgroundColor: Color(0xffffdf78),
-                                    ),
-                                ],
+                              HandoffTitle(
+                                r.customTopic ?? r.topic,
+                                star: h.isStar == true,
                               ),
-                              if (r.customTopic?.trim().isNotEmpty == true)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 10),
-                                  child: Text(
-                                    r.customTopic!,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
-                                  ),
+                              if (feedbackOpen && r.mentors.isNotEmpty)
+                                Text(
+                                  'Mentor · ${r.mentors.firstWhere((m) => m.isPrimary, orElse: () => r.mentors.first).name}',
                                 ),
+                              if (date == null && !feedbackOpen)
+                                const Text('ASAP'),
                               if (date != null)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 12),
@@ -206,14 +197,11 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                                 ),
                               const SizedBox(height: 20),
                               if (!feedbackOpen)
-                                Text(
-                                  'Participants',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
-                                ),
-                              if (!feedbackOpen)
-                                Column(
+                                ExpansionTile(
+                                  tilePadding: EdgeInsets.zero,
+                                  title: Text(
+                                    'Participants · ${r.mentors.length + 1}',
+                                  ),
                                   children: [
                                     for (final p in [
                                       for (final m in r.mentors)
@@ -222,23 +210,10 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                                     ])
                                       ListTile(
                                         contentPadding: EdgeInsets.zero,
-                                        leading: CircleAvatar(
-                                          backgroundColor: const Color(
-                                            0xff5b3f91,
-                                          ),
-                                          foregroundColor: Colors.white,
-                                          child: Text(
-                                            p.$2
-                                                .trim()
-                                                .split(RegExp(r'\s+'))
-                                                .where((s) => s.isNotEmpty)
-                                                .take(2)
-                                                .map(
-                                                  (s) => s.characters.first
-                                                      .toUpperCase(),
-                                                )
-                                                .join(),
-                                          ),
+                                        leading: ParticipantAvatar(
+                                          repository: widget.repository,
+                                          id: p.$1,
+                                          name: p.$2,
                                         ),
                                         title: Text(p.$2),
                                         subtitle: Text(
@@ -265,26 +240,35 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                           );
                         },
                       ),
-                      panel('Mentor’s notes', SelectableText(h.sharedNotes)),
+                      if (feedbackOpen)
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('Mentor’s notes'),
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: SelectableText(h.sharedNotes),
+                            ),
+                          ],
+                        )
+                      else
+                        panel('Mentor’s notes', SelectableText(h.sharedNotes)),
                       if (!feedbackOpen &&
                           (h.isStar == true || h.remedialScore != null))
                         panel(
                           'Remedial score · STAR',
                           Text(h.remedialScore ?? 'Not recorded'),
                         ),
-                      if (!feedbackOpen)
+                      if (!feedbackOpen && h.feedbackSubmitted)
                         panel(
                           widget.mentor ? 'Mentee’s notes' : 'Your notes',
                           Text(
-                            h.feedbackSubmitted
-                                ? h.feedbackNotes ??
-                                      'Submitted without a comment.'
-                                : 'Pending mentee feedback',
+                            h.feedbackNotes ?? 'Submitted without a comment.',
                           ),
                         ),
                       if (!feedbackOpen)
                         panel(
-                          'Your rating · Private',
+                          'Your rating',
                           h.ownRating == null
                               ? const Text('Not submitted')
                               : SessionRatingStars(value: h.ownRating),
@@ -299,6 +283,7 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                               children: [
                                 const SizedBox(height: 12),
                                 SessionRatingField(
+                                  label: "Rate your mentor",
                                   value: rating,
                                   onChanged: (v) => rating = v,
                                 ),
@@ -307,6 +292,15 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                                   initialValue: comment,
                                   decoration: const InputDecoration(
                                     labelText: 'Your notes (optional)',
+                                    helperText:
+                                        'Shared with your mentor in History.',
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.all(
+                                        Radius.circular(14),
+                                      ),
+                                    ),
                                   ),
                                   minLines: 2,
                                   maxLines: 6,

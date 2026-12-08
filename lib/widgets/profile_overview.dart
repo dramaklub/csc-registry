@@ -1,3 +1,5 @@
+import 'profile_type.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import 'clinic_feedback.dart';
@@ -56,8 +58,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
       if (p.course.isNotEmpty) p.course,
       if (p.year != null) yearLabel(p.year!),
     ].join(' · ');
-    final heading = Theme.of(context).textTheme.titleMedium
-        ?.copyWith(fontWeight: FontWeight.w700);
+    const heading = ProfileType.section;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
@@ -82,29 +83,64 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            for (final line in [
-              studies,
-              p.bio,
-            ].where((s) => s.trim().isNotEmpty))
+            if (studies.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  line,
+                  studies,
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Color(0xFF55505D)),
                 ),
               ),
             const SizedBox(height: 16),
             if (widget.edit != null)
-              FilledButton.tonal(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  backgroundColor: const Color(0xFFF0ECF4),
-                  foregroundColor: purple,
+              Center(
+                child: FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(136, 46),
+                    backgroundColor: const Color(0xFFF0ECF4),
+                    foregroundColor: purple,
+                  ),
+                  onPressed: widget.edit,
+                  child: const Text('Edit profile'),
                 ),
-                onPressed: widget.edit,
-                child: const Text('Edit profile'),
               ),
+            const Divider(height: 32),
+            if (p.bio.trim().isNotEmpty) ...[
+              const Text('About', style: heading),
+              const SizedBox(height: 6),
+              Text(p.bio),
+            ],
+            if (publicProfileLink(p.socialUrl) case final link?)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: Text(
+                      link.host == 'github.com' ? 'GitHub Link' : link.host,
+                    ),
+                    onPressed: () async {
+                      try {
+                        if (await launchUrl(
+                          link,
+                          mode: LaunchMode.externalApplication,
+                        )) {
+                          return;
+                        }
+                      } catch (_) {}
+                      if (context.mounted) {
+                        showClinicToast(
+                          context,
+                          'Could not open the profile link.',
+                        );
+                      }
+                    },
+                  ),
+                ),
+              ),
+
             if (widget.mentor) ...[
               const SizedBox(height: 22),
               Text('Expertise', style: heading),
@@ -176,35 +212,6 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                 ),
               ),
             ],
-            if (publicProfileLink(p.socialUrl) case final link?)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    icon: const Icon(Icons.open_in_new, size: 16),
-                    label: Text(
-                      link.host == 'github.com' ? 'GitHub Link' : link.host,
-                    ),
-                    onPressed: () async {
-                      try {
-                        if (await launchUrl(
-                          link,
-                          mode: LaunchMode.externalApplication,
-                        )) {
-                          return;
-                        }
-                      } catch (_) {}
-                      if (context.mounted) {
-                        showClinicToast(
-                          context,
-                          'Could not open the profile link.',
-                        );
-                      }
-                    },
-                  ),
-                ),
-              ),
             if (widget.signOut != null) ...[
               const Divider(height: 36),
               TextButton(

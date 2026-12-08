@@ -71,10 +71,7 @@ class _AccountHomeState extends State<AccountHome> {
         showClinicToast(context, 'This request is no longer available.');
       } else if (item.section == AppointmentSection.requested ||
           item.section == AppointmentSection.open) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => MentorRequestPage(repo, item)),
-        );
+        await showMentorRequest(context, repo, item);
       } else {
         openNotification(id);
       }
@@ -178,6 +175,8 @@ class _AccountHomeState extends State<AccountHome> {
                     ),
             ),
           ),
+          openPending: (id) =>
+              showMenteeRequest(context, AppointmentRepository(db), id),
           openRoom: (id) => Navigator.push(
             context,
             MaterialPageRoute(
@@ -192,15 +191,18 @@ class _AccountHomeState extends State<AccountHome> {
                   .where((name) => name.isNotEmpty)
                   .join(' '),
           newRequest: (context) async {
-            final sent = await Navigator.push<bool>(
+            final sent = await Navigator.push<String>(
               context,
               MaterialPageRoute(
                 builder: (_) =>
                     RequestTopicPage(AppointmentRepository(db), draft),
               ),
             );
-            if (sent == true) draft = RequestDraft();
-            return sent;
+            if (sent == null) return false;
+            draft = RequestDraft();
+            if (context.mounted)
+              await showMenteeRequest(context, AppointmentRepository(db), sent);
+            return true;
           },
           watchFeed: AppointmentRepository(db).watchFeed,
           profileTab: profileTab('mentee'),

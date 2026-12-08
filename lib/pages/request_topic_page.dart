@@ -1,3 +1,4 @@
+import '../widgets/request_type.dart';
 import '../widgets/request_reveal.dart';
 
 import 'package:flutter/material.dart';
@@ -64,7 +65,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
       showClinicToast(context, 'Choose a future time.');
       return;
     }
-    final sent = await Navigator.push<bool>(
+    final sent = await Navigator.push<String>(
       context,
       MaterialPageRoute(
         builder: (_) => ChooseMentorPage(
@@ -86,7 +87,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
         ),
       ),
     );
-    if (sent == true && mounted) Navigator.pop(context, true);
+    if (sent != null && mounted) Navigator.pop(context, sent);
   }
 
   static const paper = Color(0xFFFAF9F6);
@@ -97,7 +98,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
   Widget labeled(String label, Widget child) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      Text(label, style: RequestType.label),
       const SizedBox(height: 6),
       child,
     ],
@@ -105,6 +106,10 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
 
   InputDecoration decoration([String? hint]) => InputDecoration(
     hintText: hint,
+    hintStyle: RequestType.control.copyWith(
+      fontWeight: FontWeight.w400,
+      color: const Color(0xff67606e),
+    ),
     filled: true,
     fillColor: field,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -121,26 +126,22 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
   Widget timeOption(String label, bool active, VoidCallback tap) => Expanded(
     child: FilledButton(
       style: FilledButton.styleFrom(
-        backgroundColor: active ? selectedFill : field,
-        foregroundColor: active ? purple : const Color(0xFF242326),
+        backgroundColor: active ? purple : Colors.transparent,
+        foregroundColor: active ? Colors.white : const Color(0xFF242326),
         minimumSize: const Size(0, 48),
       ),
       onPressed: tap,
-      child: Semantics(selected: active, child: Text(label)),
+      child: Semantics(
+        selected: active,
+        child: Text(label, style: RequestType.control),
+      ),
     ),
   );
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: paper,
-    appBar: AppBar(
-      backgroundColor: paper,
-      centerTitle: true,
-      title: const Text(
-        'Mentorship Request',
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-      ),
-    ),
+    appBar: AppBar(backgroundColor: paper, toolbarHeight: 48),
     body: SafeArea(
       child: FutureBuilder<List<String>>(
         future: topics,
@@ -162,6 +163,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
           final courseField = labeled(
             'Course code (optional)',
             TextFormField(
+              style: RequestType.control,
               initialValue: draft.course,
               key: const ValueKey('course'),
               decoration: decoration('e.g. IT 101'),
@@ -171,6 +173,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
           final professorField = labeled(
             'Professor (optional)',
             TextFormField(
+              style: RequestType.control,
               initialValue: draft.professor,
               key: const ValueKey('professor'),
               decoration: decoration('Professor’s name'),
@@ -196,19 +199,9 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                         const SizedBox(height: 20),
                         const Text(
                           'Select a topic',
-                          style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -1,
-                          ),
+                          style: RequestType.heading,
                         ),
-                        const Text(
-                          'Describe your topic, then set a time.',
-                          style: TextStyle(
-                            color: Color(0xFF68646E),
-                            fontSize: 16,
-                          ),
-                        ),
+
                         const SizedBox(height: 26),
                         labeled(
                           'Topic',
@@ -219,7 +212,12 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                             ),
                             title: RequestReveal(
                               key: ValueKey(selected),
-                              child: Text(selected),
+                              child: Text(
+                                selected,
+                                style: RequestType.control.copyWith(
+                                  color: purple,
+                                ),
+                              ),
                             ),
                             trailing: const Icon(Icons.expand_more_rounded),
                             onTap: () async {
@@ -238,9 +236,9 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                                   children: [
                                     Text(
                                       'Select a topic',
-                                      style: Theme.of(sheet)
-                                          .textTheme
-                                          .titleLarge,
+                                      style: RequestType.heading.copyWith(
+                                        fontSize: 24,
+                                      ),
                                     ),
                                     const SizedBox(height: 12),
                                     for (final name in names)
@@ -252,7 +250,10 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                                         ),
                                         selected: name == selected,
                                         selectedTileColor: selectedFill,
-                                        title: Text(name),
+                                        title: Text(
+                                          name,
+                                          style: RequestType.control,
+                                        ),
                                         trailing: name == selected
                                             ? const Icon(Icons.check_rounded)
                                             : null,
@@ -271,6 +272,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                           labeled(
                             'Describe your topic',
                             TextFormField(
+                              style: RequestType.control,
                               initialValue: draft.custom,
                               decoration: decoration('e.g. Git branching'),
                               onChanged: (v) => draft.custom = v,
@@ -280,20 +282,26 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                         const SizedBox(height: 16),
                         labeled(
                           'When',
-                          Row(
-                            children: [
-                              timeOption(
-                                'ASAP',
-                                draft.scheduled == null,
-                                () => setState(() => draft.scheduled = null),
-                              ),
-                              const SizedBox(width: 10),
-                              timeOption(
-                                'Schedule',
-                                draft.scheduled != null,
-                                chooseTime,
-                              ),
-                            ],
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: field,
+                              borderRadius: BorderRadius.circular(28),
+                            ),
+                            child: Row(
+                              children: [
+                                timeOption(
+                                  'ASAP',
+                                  draft.scheduled == null,
+                                  () => setState(() => draft.scheduled = null),
+                                ),
+                                timeOption(
+                                  'Schedule',
+                                  draft.scheduled != null,
+                                  chooseTime,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         if (draft.scheduled != null) ...[
@@ -302,6 +310,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                             'Date and time',
                             TextButton(
                               style: TextButton.styleFrom(
+                                textStyle: RequestType.control,
                                 backgroundColor: field,
                                 alignment: Alignment.centerLeft,
                               ),
@@ -332,7 +341,10 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             controlAffinity: ListTileControlAffinity.leading,
-                            title: const Text('STAR session'),
+                            title: const Text(
+                              'STAR session',
+                              style: RequestType.control,
+                            ),
                             value: draft.star,
                             onChanged: (v) =>
                                 setState(() => draft.star = v ?? false),
@@ -352,7 +364,10 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                           height: 54,
                           child: FilledButton(
                             onPressed: () => next(selected),
-                            child: const Text('Choose mentor'),
+                            child: const Text(
+                              'Choose mentor',
+                              style: RequestType.action,
+                            ),
                           ),
                         ),
                       ),

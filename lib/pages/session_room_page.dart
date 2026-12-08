@@ -1,3 +1,6 @@
+import '../widgets/participant_avatar.dart';
+import '../widgets/request_sheet.dart';
+import '../widgets/handoff_layout.dart';
 import '../widgets/request_reveal.dart';
 import '../widgets/session_clock.dart';
 
@@ -19,6 +22,96 @@ import '../appointment_feed.dart';
 import '../appointment_repository.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
+
+Future<void> showMenteeRequest(
+  BuildContext context,
+  AppointmentRepository repository,
+  String id,
+) async {
+  final refresh = StreamController<void>.broadcast();
+  final detail = repository.watchDetail(id, refresh: refresh.stream);
+  AppointmentStatus? outcome;
+  try {
+    outcome = await showRequestSheet<AppointmentStatus>(
+      context,
+      (sheet) => SafeArea(
+        top: false,
+        child: StreamBuilder<AppointmentDetail?>(
+          stream: detail,
+          builder: (context, snapshot) {
+            if (snapshot.hasError)
+              return TextButton(
+                onPressed: () => refresh.add(null),
+                child: const Text('Unable to load request · Retry'),
+              );
+            if (snapshot.connectionState == ConnectionState.waiting)
+              return const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(heightFactor: 1, child: ClinicLoader()),
+              );
+            final room = snapshot.data;
+            if (room == null || room.status == AppointmentStatus.cancelled)
+              return Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      room == null
+                          ? 'This request is no longer available.'
+                          : 'Request cancelled.',
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(sheet),
+                      child: const Text('Back to home'),
+                    ),
+                  ],
+                ),
+              );
+            if (room.status != AppointmentStatus.pending) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (sheet.mounted && ModalRoute.of(sheet)?.isCurrent == true)
+                  Navigator.pop(sheet, room.status);
+              });
+              return const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(heightFactor: 1, child: ClinicLoader()),
+              );
+            }
+            return RequestSentPage(
+              asSheet: true,
+              repository: repository,
+              room: room,
+              topic: room.customTopic ?? room.topic,
+              target: 'Open to any mentor',
+              loadTargetName: room.targetMentorId == null
+                  ? null
+                  : () => repository.loadMentorName(room.targetMentorId!),
+              scheduled: room.scheduledAt?.toLocal(),
+              cancel: () => repository.cancel(id),
+            );
+          },
+        ),
+      ),
+    );
+  } finally {
+    await refresh.close();
+  }
+  if (outcome != null && context.mounted) {
+    if (outcome == AppointmentStatus.accepted ||
+        outcome == AppointmentStatus.inProgress)
+      showClinicToast(
+        context,
+        "Your mentor confirmed the request.",
+        kind: ToastKind.success,
+      );
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => SessionRoomPage(repository, id)),
+    );
+  }
+}
 
 class SessionRoomPage extends StatefulWidget {
   const SessionRoomPage(
@@ -134,7 +227,7 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
     backgroundColor: const Color(0xFFFAF9F6),
     appBar: AppBar(
       backgroundColor: const Color(0xFFFAF9F6),
-      title: const Text('Session room'),
+      toolbarHeight: 48,
       centerTitle: false,
       actions: [
         Padding(
@@ -175,15 +268,6 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
           final viewer = widget.repository.client.auth.currentUser?.id;
           if (viewer == r.menteeId && r.status == AppointmentStatus.pending) {
             waitingForMentor = true;
-            if (widget.waitingTarget != null) {
-              return RequestSentPage(
-                embedded: true,
-                topic: r.customTopic ?? r.topic,
-                target: widget.waitingTarget!,
-                scheduled: r.scheduledAt?.toLocal(),
-                cancel: () => widget.repository.cancel(r.id),
-              );
-            }
           }
           if (waitingForMentor &&
               (r.status == AppointmentStatus.accepted ||
@@ -203,11 +287,12 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
               r.status == AppointmentStatus.cancelled) {
             return RequestSentPage(
               key: ValueKey((r.id, r.targetMentorId)),
-              embedded: true,
+              repository: widget.repository,
               room: r,
               topic: r.customTopic ?? r.topic,
-              target: 'Open to any mentor',
-              loadTargetName: r.targetMentorId == null
+              target: widget.waitingTarget ?? 'Open to any mentor',
+              loadTargetName:
+                  r.targetMentorId == null || widget.waitingTarget != null
                   ? null
                   : () => widget.repository.loadMentorName(r.targetMentorId!),
               scheduled: r.scheduledAt?.toLocal(),
@@ -241,114 +326,103 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                   (primary != null && viewer == primary.id && r.mentorReady));
           return RequestReveal(
             key: ValueKey((r.id, r.status)),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
+            child: HandoffLayout(
+              status: r.status == AppointmentStatus.accepted
+                  ? 'Mentor confirmed'
+                  : r.status.name,
+              topic: r.customTopic ?? r.topic,
+              star: r.isStar == true,
               children: [
-                Padding(
-                  padding: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          switch (r.status) {
-                            AppointmentStatus.inProgress => 'In progress',
-                            AppointmentStatus.accepted =>
-                              'Waiting for participants',
-                            AppointmentStatus.completed => 'Completed',
-                            AppointmentStatus.cancelled => 'Cancelled',
-                            AppointmentStatus.pending => 'Pending',
-                          },
-                          style: const TextStyle(
-                            color: Color(0xFF5B3F91),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          r.customTopic ?? r.topic,
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Divider(),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: Text(
-                          'Participants · ${[r.menteeReady, r.mentorReady].where((ready) => ready).length} of 2 ready',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('Request details'),
+                  children: [
+                    HandoffRow(
+                      'When',
+                      Text(
+                        r.scheduledAt == null
+                            ? 'ASAP'
+                            : '${MaterialLocalizations.of(context).formatMediumDate(r.scheduledAt!.toLocal())} · ${TimeOfDay.fromDateTime(r.scheduledAt!.toLocal()).format(context)}',
                       ),
-                      for (final entry in [
-                        (
-                          r.menteeName.trim().isEmpty ? 'Mentee' : r.menteeName,
-                          r.menteeReady,
-                          r.menteeId,
-                          false,
-                        ),
-                        (
-                          (primary?.name.trim().isEmpty ?? true)
-                              ? 'Mentor'
-                              : primary!.name,
-                          r.mentorReady,
-                          primary?.id,
-                          true,
-                        ),
-                      ])
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(entry.$1),
-                          subtitle: Text(entry.$4 ? 'Mentor' : 'Mentee'),
-                          onTap: entry.$3 == null
-                              ? null
-                              : () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ParticipantProfilePage(
-                                      entry.$3!,
-                                      mentor: entry.$4,
-                                    ),
-                                  ),
-                                ),
-                          trailing: r.status == AppointmentStatus.accepted
-                              ? AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 180),
-                                  child: Chip(
-                                    key: ValueKey(entry.$2),
-                                    side: BorderSide.none,
-                                    backgroundColor: entry.$2
-                                        ? const Color(0xffceeddb)
-                                        : const Color(0xffe4e3e5),
-                                    avatar: Icon(
-                                      entry.$2
-                                          ? Icons.check_circle_outline
-                                          : Icons.schedule,
-                                      size: 16,
-                                      color: entry.$2
-                                          ? const Color(0xff225d3a)
-                                          : const Color(0xff57545a),
-                                    ),
-                                    label: Text(
-                                      entry.$2 ? 'Ready' : 'Not ready',
-                                    ),
-                                  ),
-                                )
-                              : const Icon(Icons.chevron_right),
-                        ),
-                    ],
+                    ),
+                    if (r.courseCode case final String code
+                        when code.isNotEmpty)
+                      HandoffRow('Course', Text(code)),
+                    if (r.professorName case final String name
+                        when name.isNotEmpty)
+                      HandoffRow('Professor', Text(name)),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'Participants · ${[r.menteeReady, r.mentorReady].where((ready) => ready).length} of 2 ready',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                const SizedBox(height: 16),
-
+                for (final entry in [
+                  (
+                    r.menteeName.trim().isEmpty ? 'Mentee' : r.menteeName,
+                    r.menteeReady,
+                    r.menteeId,
+                    false,
+                  ),
+                  (
+                    (primary?.name.trim().isEmpty ?? true)
+                        ? 'Mentor'
+                        : primary!.name,
+                    r.mentorReady,
+                    primary?.id,
+                    true,
+                  ),
+                ])
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: ParticipantAvatar(
+                      repository: widget.repository,
+                      id: entry.$3,
+                      name: entry.$1,
+                    ),
+                    title: Text(entry.$1),
+                    subtitle: Text(
+                      '${entry.$4 ? 'Mentor' : 'Mentee'}${entry.$3 == viewer ? ' · You' : ''}',
+                    ),
+                    onTap: entry.$3 == null
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ParticipantProfilePage(
+                                entry.$3!,
+                                mentor: entry.$4,
+                              ),
+                            ),
+                          ),
+                    trailing: r.status == AppointmentStatus.accepted
+                        ? AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 180),
+                            child: Chip(
+                              key: ValueKey(entry.$2),
+                              side: BorderSide.none,
+                              backgroundColor: entry.$2
+                                  ? const Color(0xffceeddb)
+                                  : const Color(0xffe4e3e5),
+                              avatar: Icon(
+                                entry.$2
+                                    ? Icons.check_circle_outline
+                                    : Icons.schedule,
+                                size: 16,
+                                color: entry.$2
+                                    ? const Color(0xff225d3a)
+                                    : const Color(0xff57545a),
+                              ),
+                              label: Text(entry.$2 ? 'Ready' : 'Not ready'),
+                            ),
+                          )
+                        : const Icon(Icons.chevron_right),
+                  ),
+              ],
+              actions: [
                 if (r.status == AppointmentStatus.completed)
                   FilledButton(
                     onPressed: () => Navigator.push(
@@ -364,19 +438,16 @@ class _SessionRoomPageState extends State<SessionRoomPage> {
                     ),
                     child: const Text('View session history'),
                   ),
-                if (r.canReady || undo) ...[
-                  const SizedBox(height: 16),
+                if (undo)
+                  OutlinedButton(
+                    onPressed: busy ? null : () => ready(true),
+                    child: Text(busy ? 'Updating…' : 'Mark unready'),
+                  )
+                else if (r.canReady)
                   FilledButton(
-                    onPressed: busy ? null : () => ready(undo),
-                    child: Text(
-                      busy
-                          ? 'Updating…'
-                          : undo
-                          ? 'Mark unready'
-                          : 'Mark ready',
-                    ),
+                    onPressed: busy ? null : () => ready(false),
+                    child: Text(busy ? 'Updating…' : 'Mark ready'),
                   ),
-                ],
               ],
             ),
           );

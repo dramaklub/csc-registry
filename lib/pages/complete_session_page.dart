@@ -1,4 +1,6 @@
+import '../widgets/handoff_layout.dart';
 import '../widgets/clinic_connection.dart';
+
 import 'package:flutter/material.dart';
 
 import '../appointment_detail.dart';
@@ -88,7 +90,7 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
     canPop: !saving,
     child: Scaffold(
       backgroundColor: const Color(0xfffaf9f6),
-      appBar: AppBar(title: const Text('Complete session')),
+      appBar: AppBar(toolbarHeight: 48),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -106,31 +108,28 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.room.customTopic ?? widget.room.topic,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ),
-                    if (widget.room.isStar == true)
-                      const Align(
-                        alignment: Alignment.centerRight,
-                        child: Chip(
-                          label: Text('STAR'),
-                          backgroundColor: Color(0xffffdf78),
-                        ),
-                      ),
-                  ],
+                const Text(
+                  'Complete session',
+                  style: TextStyle(
+                    color: Color(0xff654781),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+                const SizedBox(height: 6),
+                HandoffTitle(
+                  widget.room.customTopic ?? widget.room.topic,
+                  star: widget.room.isStar == true,
+                ),
+                const SizedBox(height: 6),
                 Text('Mentee · ${widget.room.menteeName}'),
                 const SizedBox(height: 20),
                 TextFormField(
                   decoration: const InputDecoration(
                     filled: true,
                     fillColor: Colors.white,
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                    ),
                     labelText: 'Mentor’s notes',
                     helperText: 'Both participants can read these in History.',
                   ),
@@ -142,7 +141,9 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
                       ? 'Add shared notes before ending the session.'
                       : null,
                 ),
+                const SizedBox(height: 20),
                 SessionRatingField(
+                  label: "Rate your mentee",
                   value: draft.rating,
                   onChanged: (v) => draft.rating = v,
                 ),
@@ -152,24 +153,16 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
                     decoration: const InputDecoration(
                       filled: true,
                       fillColor: Colors.white,
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(14)),
+                      ),
                       labelText: 'STAR remedial score (optional)',
                       hintText: 'e.g. 8/10',
                     ),
                     controller: scoreController,
                     onChanged: (v) => setState(() => draft.score = v),
                   ),
-                  if (draft.score.isNotEmpty)
-                    TextButton(
-                      onPressed: () {
-                        scoreController.clear();
-                        setState(() => draft.score = '');
-                      },
-                      child: const Text('Remove score'),
-                    ),
                 ],
-                const SizedBox(height: 18),
-
                 const SizedBox(height: 24),
               ],
             ),

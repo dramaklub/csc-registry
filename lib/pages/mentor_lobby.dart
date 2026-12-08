@@ -39,6 +39,10 @@ class _MentorLobbyState extends State<MentorLobby> {
   bool requested = false;
   int tab = 0;
   Future<void> open(AppointmentSummary item) async {
+    if (item.section == AppointmentSection.open || item.section == AppointmentSection.requested) {
+      await showMentorRequest(context, widget.repository, item);
+      return;
+    }
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -49,10 +53,7 @@ class _MentorLobbyState extends State<MentorLobby> {
                 item.topic,
                 mentor: true,
               )
-            : item.section == AppointmentSection.active ||
-                  item.status == AppointmentStatus.cancelled
-            ? SessionRoomPage(widget.repository, item.id)
-            : MentorRequestPage(widget.repository, item),
+            : SessionRoomPage(widget.repository, item.id),
       ),
     );
     if (mounted) setState(() => feed = widget.repository.watchFeed());

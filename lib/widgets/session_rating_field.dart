@@ -4,9 +4,11 @@ class SessionRatingField extends StatelessWidget {
   const SessionRatingField({
     super.key,
     required this.value,
+    required this.label,
     required this.onChanged,
   });
   final int? value;
+  final String label;
   final ValueChanged<int> onChanged;
 
   @override
@@ -21,7 +23,7 @@ class SessionRatingField extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Your rating *',
+                label,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),

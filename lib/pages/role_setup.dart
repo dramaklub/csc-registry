@@ -136,7 +136,8 @@ class _RoleSetupState extends State<RoleSetup> {
                 onPressed: selected == null ? null : next,
                 child: const Text('Continue'),
               ),
-              TextButton(
+              const SizedBox(height: 12),
+              OutlinedButton(
                 onPressed: widget.onSignOut,
                 child: const Text('Sign out'),
               ),

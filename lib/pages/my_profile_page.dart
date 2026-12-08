@@ -1,3 +1,5 @@
+import '../widgets/profile_type.dart';
+
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 
@@ -68,7 +70,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
           ),
         ),
       ],
-      title: const Text('My profile'),
+      title: const Text('My profile', style: ProfileType.title),
     ),
     body: SafeArea(
       child: FutureBuilder<EligibleMentor>(

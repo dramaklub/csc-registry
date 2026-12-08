@@ -31,53 +31,77 @@ class HistoryTile extends StatelessWidget {
     final person = mentor ? item.menteeName : item.mentorName;
     return Column(
       children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
+        InkWell(
           onTap: onTap,
-          leading: Container(
-            width: 48,
-            decoration: BoxDecoration(
-              color: cancelled
-                  ? const Color(0xfff9dfe0)
-                  : const Color(0xffdaefdf),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  date.day.toString().padLeft(2, '0'),
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: ink,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    width: 48,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    decoration: BoxDecoration(
+                      color: cancelled
+                          ? const Color(0xfff9dfe0)
+                          : const Color(0xffdaefdf),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          date.day.toString().padLeft(2, '0'),
+                          style: TextStyle(
+                            fontSize: 22,
+                            height: 1,
+                            fontWeight: FontWeight.bold,
+                            color: ink,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          month,
+                          style: TextStyle(fontSize: 11, height: 1, color: ink),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Text(month, style: TextStyle(fontSize: 11, color: ink)),
-              ],
-            ),
-          ),
-          title: Text(
-            item.topic,
-            style: const TextStyle(
-              fontFamily: 'Nunito',
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-            ),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (person != null && person.trim().isNotEmpty) Text(person),
-              Text(
-                cancelled ? 'Cancelled' : 'Completed',
-                style: TextStyle(color: ink),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          item.topic,
+                          style: const TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 17,
+                            height: 1.2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (person != null && person.trim().isNotEmpty)
+                          Text(person),
+                        Text(
+                          cancelled ? 'Cancelled' : 'Completed',
+                          style: TextStyle(color: ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Center(child: SessionRowTrailing(star: item.isStar == true)),
+                ],
               ),
-            ],
+            ),
           ),
-          trailing: SessionRowTrailing(star: item.isStar == true),
         ),
-        const Divider(height: 24, color: Color(0xffe6e1ea)),
+        const Divider(height: 1, color: Color(0xffe6e1ea)),
       ],
     );
   }
