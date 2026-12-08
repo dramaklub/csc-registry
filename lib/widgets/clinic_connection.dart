@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../clinic_client.dart';
+import 'clinic_backdrop.dart';
 import 'clinic_feedback.dart';
+import 'clinic_motion.dart';
 
 Future<bool> clinicReachable() async {
   final client = http.Client();
@@ -22,7 +24,11 @@ Future<bool> clinicReachable() async {
 }
 
 class _ConnectionStatus extends InheritedWidget {
-  const _ConnectionStatus({required this.offline, required super.child});
+  const _ConnectionStatus({
+    super.key,
+    required this.offline,
+    required super.child,
+  });
   final bool offline;
   @override
   bool updateShouldNotify(_ConnectionStatus oldWidget) =>
@@ -104,66 +110,80 @@ class _ClinicConnectionState extends State<ClinicConnection>
 
   @override
   Widget build(BuildContext context) {
+    final Widget screen;
     if (!opened) {
-      return Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: online == null
-                ? const CircularProgressIndicator()
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.wifi_off_rounded,
-                        size: 44,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'You’re offline',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text('Reconnect to open The Registry.'),
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        onPressed: checking ? null : check,
-                        child: Text(checking ? 'Checking…' : 'Try again'),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      );
-    }
-    return _ConnectionStatus(
-      offline: online == false,
-      child: Column(
-        children: [
-          if (online == false)
-            Material(
-              color: const Color(0xffeee7f5),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.wifi_off_rounded, size: 16),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        liveRegion: true,
-                        child: const Text('You’re offline'),
-                      ),
-                    ],
-                  ),
+      if (online == null) {
+        screen = const ClinicTransition(
+          'Opening The Registry',
+          key: ValueKey('launch-loading'),
+          subtitle: 'Checking your clinic connection…',
+        );
+      } else {
+        screen = Scaffold(
+          key: const ValueKey('launch-offline'),
+          backgroundColor: const Color(0xFFFAF9F6),
+          body: ClinicBackdrop(
+            child: SafeArea(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.wifi_off_rounded,
+                      size: 44,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'You’re offline',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('Reconnect to open The Registry.'),
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: checking ? null : check,
+                      child: Text(checking ? 'Checking…' : 'Try again'),
+                    ),
+                  ],
                 ),
               ),
             ),
-          Expanded(key: const ValueKey('routes'), child: widget.child),
-        ],
-      ),
-    );
+          ),
+        );
+      }
+    } else {
+      screen = _ConnectionStatus(
+        key: const ValueKey('launch-open'),
+        offline: online == false,
+        child: Column(
+          children: [
+            if (online == false)
+              Material(
+                color: const Color(0xffeee7f5),
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.wifi_off_rounded, size: 16),
+                        const SizedBox(width: 8),
+                        Semantics(
+                          liveRegion: true,
+                          child: const Text('You’re offline'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            Expanded(key: const ValueKey('routes'), child: widget.child),
+          ],
+        ),
+      );
+    }
+    return ClinicReveal(expand: true, child: screen);
   }
 }

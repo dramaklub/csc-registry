@@ -8,7 +8,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../appointment_feed.dart';
+import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_motion.dart';
+import '../widgets/request_sheet.dart';
 
 const _paper = Color(0xFFFAF9F6);
 const _ink = Color(0xFF242326);
@@ -44,6 +47,7 @@ class _MenteeHomeState extends State<MenteeHome> {
   late Stream<AppointmentFeed> feed = widget.watchFeed();
   final scroll = ScrollController();
   int tab = 0;
+  int tabDirection = 1;
   bool get historyOnly => tab == 1;
   String get displayName => widget.name.isEmpty ? 'Mentee' : widget.name;
 
@@ -63,13 +67,29 @@ class _MenteeHomeState extends State<MenteeHome> {
           widget.openProfile?.call();
           return;
         }
-        setState(() => tab = index);
-        if (scroll.hasClients) scroll.jumpTo(0);
+        if (index == tab) return;
+        setState(() {
+          tabDirection = index > tab ? 1 : -1;
+          tab = index;
+        });
+        if (scroll.positions.length == 1) scroll.jumpTo(0);
       },
     ),
-    floatingActionButton: tab != 0
-        ? null
-        : SizedBox(
+    floatingActionButton: IgnorePointer(
+      ignoring: tab != 0,
+      child: AnimatedOpacity(
+        opacity: tab == 0 ? 1 : 0,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 190),
+        curve: Curves.easeOutCubic,
+        child: AnimatedScale(
+          scale: tab == 0 ? 1 : 0.86,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 210),
+          curve: Curves.easeOutCubic,
+          child: SizedBox(
             height: 54,
             child: FilledButton.icon(
               onPressed: () async {
@@ -82,30 +102,34 @@ class _MenteeHomeState extends State<MenteeHome> {
               label: Text('New request'),
             ),
           ),
-    body: IndexedStack(
-      index: tab == 2 ? 1 : 0,
-      children: [
-        SafeArea(
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: StreamBuilder<AppointmentFeed>(
-                stream: feed,
-                builder: (context, snapshot) {
-                  final pending =
-                      snapshot.data?.section(AppointmentSection.pending) ??
-                      const <AppointmentSummary>[];
-                  final rooms =
-                      snapshot.data?.section(AppointmentSection.active) ??
-                      const <AppointmentSummary>[];
-                  final history =
-                      (snapshot.data
-                          ?.section(AppointmentSection.history)
-                          .toList()
-                        ?..sort(compareHistory)) ??
-                      const <AppointmentSummary>[];
-                  return ListView(
+        ),
+      ),
+    ),
+    body: StreamBuilder<AppointmentFeed>(
+      key: ValueKey(feed),
+      stream: feed,
+      builder: (context, snapshot) {
+        final pending =
+            snapshot.data?.section(AppointmentSection.pending) ??
+            const <AppointmentSummary>[];
+        final rooms =
+            snapshot.data?.section(AppointmentSection.active) ??
+            const <AppointmentSummary>[];
+        final history =
+            (snapshot.data?.section(AppointmentSection.history).toList()
+              ?..sort(compareHistory)) ??
+            const <AppointmentSummary>[];
+        return ClinicTabStack(
+          showSecondary: tab == 2,
+          secondary: widget.profileTab,
+          primary: ClinicBackdrop(
+            footerDots: !historyOnly,
+            child: SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: ListView(
                     controller: scroll,
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 90),
                     children: [
@@ -139,72 +163,92 @@ class _MenteeHomeState extends State<MenteeHome> {
                         ),
                       ],
                       const SizedBox(height: 20),
-                      if (snapshot.hasError) ...[
-                        const Text('Couldn’t load your appointments.'),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            onPressed: () =>
-                                setState(() => feed = widget.watchFeed()),
-                            child: const Text('Retry'),
+                      ClinicDirectionalSwitch(
+                        direction: tabDirection,
+                        child: KeyedSubtree(
+                          key: ValueKey(
+                            '${historyOnly ? 'history' : 'home'}-${snapshot.hasError ? 'err' : !snapshot.hasData ? 'load' : 'data'}',
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (snapshot.hasError)
+                                RequestSheetMessage(
+                                  title: 'Couldn’t load your appointments',
+                                  message:
+                                      'Check your connection and try again.',
+                                  primaryLabel: 'Try again',
+                                  onPrimary: () => setState(
+                                    () => feed = widget.watchFeed(),
+                                  ),
+                                )
+                              else if (!snapshot.hasData)
+                                const FeedSkeleton()
+                              else ...[
+                                if (!historyOnly) ...[
+                                  if (pending.isEmpty)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 18,
+                                        vertical: 16,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xfff5efd0),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: const Text(
+                                        'No pending requests yet.',
+                                      ),
+                                    ),
+                                  for (final item in pending)
+                                    _RequestCard(
+                                      item: item,
+                                      openRoom: widget.openPending,
+                                    ),
+                                  const SizedBox(height: 18),
+                                  const Text(
+                                    'Active rooms',
+                                    style: TextStyle(
+                                      fontFamily: 'Nunito',
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: _ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  if (rooms.isEmpty)
+                                    const Text('No active rooms.'),
+                                  for (final item in rooms)
+                                    _RequestCard(
+                                      item: item,
+                                      openRoom: widget.openRoom == null
+                                          ? null
+                                          : (_) => widget.openRoom!(item),
+                                    ),
+                                ],
+                                if (history.isEmpty && historyOnly)
+                                  const EmptyHistory(),
+                                if (historyOnly)
+                                  for (final item in history)
+                                    HistoryTile(
+                                      item,
+                                      onTap: widget.openHistory != null
+                                          ? () => widget.openHistory!(item)
+                                          : null,
+                                    ),
+                              ],
+                            ],
                           ),
                         ),
-                      ] else if (!snapshot.hasData)
-                        const FeedSkeleton()
-                      else ...[
-                        if (!historyOnly) ...[
-                          if (pending.isEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 16,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xfff5efd0),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Text('No pending requests yet.'),
-                            ),
-                          for (final item in pending)
-                            _RequestCard(
-                              item: item,
-                              openRoom: widget.openPending,
-                            ),
-                          const SizedBox(height: 18),
-                          const Text(
-                            'Active rooms',
-                            style: TextStyle(
-                              fontFamily: 'Nunito',
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: _ink,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          if (rooms.isEmpty) const Text('No active rooms.'),
-                          for (final item in rooms)
-                            _RequestCard(item: item, openRoom: widget.openRoom == null ? null : (_) => widget.openRoom!(item)),
-                        ],
-                        if (history.isEmpty && historyOnly)
-                          const EmptyHistory(),
-                        if (historyOnly)
-                          for (final item in history)
-                            HistoryTile(
-                              item,
-                              onTap: widget.openHistory != null
-                                  ? () => widget.openHistory!(item)
-                                  : null,
-                            ),
-                      ],
+                      ),
                     ],
-                  );
-                },
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        if (tab == 2) widget.profileTab!,
-      ],
+        );
+      },
     ),
   );
 }

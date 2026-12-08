@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 
 import '../appointment_repository.dart';
 import '../session_history.dart';
+import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_loader.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/session_rating_field.dart';
@@ -116,28 +117,33 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !saving,
-    child: Scaffold(
-      backgroundColor: const Color(0xfffaf9f6),
-      appBar: widget.embedded
-          ? null
-          : AppBar(
-              toolbarHeight: 48,
-              centerTitle: true,
-              title: const Text('Session Log'),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: SvgPicture.asset(
-                    'assets/mentee_home/brand.svg',
-                    width: 32,
-                    height: 32,
+    child: ClinicBackdrop(
+      enabled: !widget.embedded,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: widget.embedded
+            ? null
+            : AppBar(
+                backgroundColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                scrolledUnderElevation: 0,
+                toolbarHeight: 48,
+                centerTitle: true,
+                title: const Text('Session Log'),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: SvgPicture.asset(
+                      'assets/mentee_home/brand.svg',
+                      width: 32,
+                      height: 32,
+                    ),
                   ),
-                ),
-              ],
-            ),
-      body: SafeArea(
-        child: StreamBuilder<SessionHistory?>(
-          stream: history,
+                ],
+              ),
+        body: SafeArea(
+          child: StreamBuilder<SessionHistory?>(
+            stream: history,
           builder: (context, s) {
             if (s.connectionState == ConnectionState.waiting) {
               return const Center(child: ClinicLoader());
@@ -374,6 +380,7 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
             );
           },
         ),
+      ),
       ),
     ),
   );

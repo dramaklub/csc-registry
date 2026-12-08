@@ -12,7 +12,7 @@ import '../appointment_feed.dart';
 import '../appointment_detail.dart';
 import '../appointment_repository.dart';
 import '../widgets/clinic_feedback.dart';
-import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_motion.dart';
 
 String clinicTime(BuildContext context, DateTime? date) {
   if (date == null) return 'ASAP';
@@ -99,92 +99,124 @@ class _MentorRequestPageState extends State<MentorRequestPage> {
               StreamBuilder<AppointmentDetail?>(
                 stream: detail,
                 builder: (context, snap) {
+                  final Widget content;
                   if (snap.connectionState == ConnectionState.waiting) {
-                    return const Center(child: ClinicLoader());
-                  }
-                  if (snap.hasError) {
-                    return Center(
-                      child: TextButton(
-                        onPressed: () => refresh.add(null),
-                        child: const Text('Unable to load request · Retry'),
-                      ),
+                    content = const RequestSheetSkeleton(
+                      key: ValueKey('loading'),
                     );
-                  }
-                  final room = snap.data;
-                  if (room == null) {
-                    return const Center(
-                      child: Text('This request is no longer available.'),
+                  } else if (snap.hasError) {
+                    content = RequestSheetMessage(
+                      key: const ValueKey('error'),
+                      title: 'Couldn’t load this request',
+                      message: 'Check your connection and try again.',
+                      primaryLabel: 'Try again',
+                      onPrimary: () => refresh.add(null),
                     );
-                  }
-                  final title = room.status == AppointmentStatus.pending
-                      ? (room.targetMentorId == null
-                            ? 'Open to everyone'
-                            : 'Requested you')
-                      : room.status == AppointmentStatus.inProgress
-                      ? 'Session in progress'
-                      : room.status == AppointmentStatus.accepted
-                      ? 'Mentor confirmed'
-                      : room.status.name;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: Color(0xff654781),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      HandoffTitle(
-                        room.customTopic ?? room.topic,
-                        star: room.isStar == true,
-                      ),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: ParticipantAvatar(
-                          repository: widget.repository,
-                          id: room.menteeId,
-                          name: room.menteeName,
-                        ),
-                        title: Text(
-                          room.menteeName.trim().isEmpty
-                              ? 'Mentee'
-                              : room.menteeName,
-                        ),
-                        subtitle: const Text('Mentee'),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ParticipantProfilePage(
-                              room.menteeId,
-                              mentor: false,
+                  } else {
+                    final room = snap.data;
+                    if (room == null) {
+                      content = const RequestSheetMessage(
+                        key: ValueKey('unavailable'),
+                        title: 'Request unavailable',
+                        message:
+                            'This request is no longer available. It may have been cancelled or claimed by another mentor.',
+                      );
+                    } else if (room.status == AppointmentStatus.cancelled) {
+                      content = const RequestSheetMessage(
+                        key: ValueKey('cancelled'),
+                        title: 'Request cancelled',
+                        message:
+                            'The mentee cancelled this request before it was confirmed.',
+                      );
+                    } else if (!room.canClaim &&
+                        (room.status == AppointmentStatus.accepted ||
+                            room.status == AppointmentStatus.inProgress)) {
+                      content = const RequestSheetMessage(
+                        key: ValueKey('claimed'),
+                        title: 'Request already claimed',
+                        message:
+                            'Another mentor has already confirmed this request.',
+                      );
+                    } else if (room.status == AppointmentStatus.completed) {
+                      content = const RequestSheetMessage(
+                        key: ValueKey('completed'),
+                        title: 'Session completed',
+                        message: 'This request has already been completed.',
+                      );
+                    } else {
+                      final title = room.status == AppointmentStatus.pending
+                          ? (room.targetMentorId == null
+                                ? 'Open to everyone'
+                                : 'Requested you')
+                          : room.status == AppointmentStatus.inProgress
+                          ? 'Session in progress'
+                          : room.status == AppointmentStatus.accepted
+                          ? 'Mentor confirmed'
+                          : room.status.name;
+                      content = Column(
+                        key: ValueKey('loaded-${room.id}-${room.status.name}'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              color: Color(0xff654781),
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
-                      ),
-                      HandoffRow.when(
-                        Text(clinicTime(context, room.scheduledAt)),
-                      ),
-                      if (room.courseCode case final String code
-                          when code.isNotEmpty)
-                        HandoffRow('Course', Text(code)),
-                      if (room.professorName case final String name
-                          when name.isNotEmpty)
-                        HandoffRow('Professor', Text(name)),
-                      HandoffRow.requested(
-                        Text(clinicTime(context, widget.item.createdAt)),
-                      ),
-                      const SizedBox(height: 16),
-                      if (room.canClaim)
-                        FilledButton(
-                          onPressed: busy ? null : claim,
-                          child: Text(
-                            busy ? 'Confirming…' : 'Confirm mentorship',
+                          const SizedBox(height: 6),
+                          HandoffTitle(
+                            room.customTopic ?? room.topic,
+                            star: room.isStar == true,
                           ),
-                        ),
-                    ],
-                  );
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: ParticipantAvatar(
+                              repository: widget.repository,
+                              id: room.menteeId,
+                              name: room.menteeName,
+                            ),
+                            title: Text(
+                              room.menteeName.trim().isEmpty
+                                  ? 'Mentee'
+                                  : room.menteeName,
+                            ),
+                            subtitle: const Text('Mentee'),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ParticipantProfilePage(
+                                  room.menteeId,
+                                  mentor: false,
+                                ),
+                              ),
+                            ),
+                          ),
+                          HandoffRow.when(
+                            Text(clinicTime(context, room.scheduledAt)),
+                          ),
+                          if (room.courseCode case final String code
+                              when code.isNotEmpty)
+                            HandoffRow('Course', Text(code)),
+                          if (room.professorName case final String name
+                              when name.isNotEmpty)
+                            HandoffRow('Professor', Text(name)),
+                          HandoffRow.requested(
+                            Text(clinicTime(context, widget.item.createdAt)),
+                          ),
+                          const SizedBox(height: 16),
+                          if (room.canClaim)
+                            FilledButton(
+                              onPressed: busy ? null : claim,
+                              child: Text(
+                                busy ? 'Confirming…' : 'Confirm mentorship',
+                              ),
+                            ),
+                        ],
+                      );
+                    }
+                  }
+                  return ClinicReveal(animateSize: true, child: content);
                 },
               ),
               const SizedBox(height: 10),

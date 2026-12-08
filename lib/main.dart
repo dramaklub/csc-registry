@@ -1,5 +1,6 @@
 import 'widgets/clinic_feedback.dart';
 import 'widgets/clinic_connection.dart';
+import 'widgets/clinic_motion.dart';
 
 import 'package:flutter/material.dart';
 
@@ -45,6 +46,12 @@ class ClinicApp extends StatelessWidget {
         surface: const Color(0xFFF8F8F8),
       ),
       scaffoldBackgroundColor: const Color(0xFFF8F8F8),
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const ClinicPageTransitionsBuilder(),
+        },
+      ),
       inputDecorationTheme: const InputDecorationTheme(
         border: OutlineInputBorder(),
       ),

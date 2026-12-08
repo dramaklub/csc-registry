@@ -20,8 +20,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../appointment_detail.dart';
 import '../appointment_feed.dart';
 import '../appointment_repository.dart';
+import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_motion.dart';
 
 Future<void> showMenteeRequest(
   BuildContext context,
@@ -39,29 +41,30 @@ Future<void> showMenteeRequest(
         child: StreamBuilder<AppointmentDetail?>(
           stream: detail,
           builder: (context, snapshot) {
-            if (snapshot.hasError)
-              return TextButton(
-                onPressed: () => refresh.add(null),
-                child: const Text('Unable to load request · Retry'),
+            final Widget content;
+            if (snapshot.hasError) {
+              content = Padding(
+                key: const ValueKey('mentee-error'),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+                child: RequestSheetMessage(
+                  title: 'Couldn’t load this request',
+                  message: 'Check your connection and try again.',
+                  primaryLabel: 'Try again',
+                  onPrimary: () => refresh.add(null),
+                  secondaryLabel: 'Back to home',
+                  onSecondary: () => Navigator.pop(sheet),
+                ),
               );
-            if (snapshot.connectionState == ConnectionState.waiting)
-              return const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(heightFactor: 1, child: ClinicLoader()),
-              );
-            final room = snapshot.data;
-            if (room == null || room.status == AppointmentStatus.cancelled)
-              return Padding(
-                padding: const EdgeInsets.all(20),
+            } else if (snapshot.connectionState == ConnectionState.waiting) {
+              content = Padding(
+                key: const ValueKey('mentee-loading'),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      room == null
-                          ? 'This request is no longer available.'
-                          : 'Request cancelled.',
-                    ),
-                    const SizedBox(height: 12),
+                    const RequestSheetSkeleton(showAvatar: false),
+                    const SizedBox(height: 10),
                     OutlinedButton(
                       onPressed: () => Navigator.pop(sheet),
                       child: const Text('Back to home'),
@@ -69,28 +72,52 @@ Future<void> showMenteeRequest(
                   ],
                 ),
               );
-            if (room.status != AppointmentStatus.pending) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (sheet.mounted && ModalRoute.of(sheet)?.isCurrent == true)
-                  Navigator.pop(sheet, room.status);
-              });
-              return const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(heightFactor: 1, child: ClinicLoader()),
-              );
+            } else {
+              final room = snapshot.data;
+              if (room == null || room.status == AppointmentStatus.cancelled) {
+                content = Padding(
+                  key: ValueKey(
+                    room == null ? 'mentee-unavailable' : 'mentee-cancelled',
+                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+                  child: RequestSheetMessage(
+                    title: room == null
+                        ? 'Request unavailable'
+                        : 'Request cancelled',
+                    message: room == null
+                        ? 'This request is no longer available.'
+                        : 'This request has been cancelled and moved to History.',
+                    secondaryLabel: 'Back to home',
+                    onSecondary: () => Navigator.pop(sheet),
+                  ),
+                );
+              } else if (room.status != AppointmentStatus.pending) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (sheet.mounted && ModalRoute.of(sheet)?.isCurrent == true)
+                    Navigator.pop(sheet, room.status);
+                });
+                content = const Padding(
+                  key: ValueKey('mentee-entering'),
+                  padding: EdgeInsets.all(24),
+                  child: Center(heightFactor: 1, child: ClinicLoader()),
+                );
+              } else {
+                content = RequestSentPage(
+                  key: ValueKey('mentee-pending-${room.id}'),
+                  asSheet: true,
+                  repository: repository,
+                  room: room,
+                  topic: room.customTopic ?? room.topic,
+                  target: 'Open to any mentor',
+                  loadTargetName: room.targetMentorId == null
+                      ? null
+                      : () => repository.loadMentorName(room.targetMentorId!),
+                  scheduled: room.scheduledAt?.toLocal(),
+                  cancel: () => repository.cancel(id),
+                );
+              }
             }
-            return RequestSentPage(
-              asSheet: true,
-              repository: repository,
-              room: room,
-              topic: room.customTopic ?? room.topic,
-              target: 'Open to any mentor',
-              loadTargetName: room.targetMentorId == null
-                  ? null
-                  : () => repository.loadMentorName(room.targetMentorId!),
-              scheduled: room.scheduledAt?.toLocal(),
-              cancel: () => repository.cancel(id),
-            );
+            return ClinicReveal(animateSize: true, child: content);
           },
         ),
       ),
@@ -240,34 +267,50 @@ class _SessionRoomPageState extends State<SessionRoomPage>
   @override
   Widget build(BuildContext context) => StreamBuilder<AppointmentDetail?>(
     stream: room,
-    builder: (context, snapshot) => Scaffold(
-      backgroundColor: const Color(0xFFFAF9F6),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFFAF9F6),
-        toolbarHeight: 48,
-        centerTitle: snapshot.data?.status == AppointmentStatus.completed,
-        title: snapshot.data?.status == AppointmentStatus.completed
-            ? const Text('Session Log')
-            : null,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: SvgPicture.asset(
-              'assets/mentee_home/brand.svg',
-              width: 32,
-              height: 32,
-            ),
+    builder: (context, snapshot) {
+      final isSessionLog =
+          snapshot.data?.status == AppointmentStatus.completed ||
+          snapshot.data?.status == AppointmentStatus.cancelled;
+      return ClinicBackdrop(
+        footerDots: isSessionLog,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: 0,
+            toolbarHeight: 48,
+            centerTitle: isSessionLog,
+            title: isSessionLog ? const Text('Session Log') : null,
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: SvgPicture.asset(
+                  'assets/mentee_home/brand.svg',
+                  width: 32,
+                  height: 32,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: Builder(
+          body: SafeArea(
+          child: Builder(
           builder: (context) {
             if (snapshot.hasError) {
               return Center(
-                child: TextButton(
-                  onPressed: () => refresh.add(null),
-                  child: const Text('Unable to load room · Retry'),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: RequestSheetMessage(
+                      title: 'Couldn’t load this room',
+                      message: 'Check your connection and try again.',
+                      primaryLabel: 'Try again',
+                      onPrimary: () => refresh.add(null),
+                      secondaryLabel: 'Back',
+                      onSecondary: () => Navigator.maybePop(context),
+                    ),
+                  ),
                 ),
               );
             }
@@ -486,6 +529,8 @@ class _SessionRoomPageState extends State<SessionRoomPage>
           },
         ),
       ),
-    ),
+        ),
+      );
+    },
   );
 }

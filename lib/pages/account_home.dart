@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../clinic_client.dart';
 import '../appointment_repository.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_motion.dart';
 import 'mentee_home.dart';
 import 'role_setup.dart';
 
@@ -148,17 +149,39 @@ class _AccountHomeState extends State<AccountHome> {
   @override
   Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
     future: profile,
-    builder: (context, snapshot) {
-      if (signingOut) return const ClinicTransition('Logging you out…');
+    builder: (context, snapshot) =>
+        ClinicReveal(expand: true, child: _buildScreen(context, snapshot)),
+  );
+
+  Widget _buildScreen(
+    BuildContext context,
+    AsyncSnapshot<Map<String, dynamic>> snapshot,
+  ) {
+      if (signingOut) {
+        return const ClinicTransition(
+          'Logging you out…',
+          key: ValueKey('signing-out'),
+          subtitle: 'Clearing your session safely',
+        );
+      }
       if (snapshot.connectionState == ConnectionState.waiting) {
-        return const ClinicTransition('Logging you in…');
+        return const ClinicTransition(
+          'Logging you in…',
+          key: ValueKey('signing-in'),
+          subtitle: 'Loading your profile and rooms',
+        );
       }
       final user = snapshot.data;
       if (user != null && user['role'] == null) {
-        return RoleSetup(onSignOut: signOut, onComplete: () => setState(load));
+        return RoleSetup(
+          key: const ValueKey('role-setup'),
+          onSignOut: signOut,
+          onComplete: () => setState(load),
+        );
       }
       if (user?['role'] == 'mentor') {
         return MentorLobby(
+          key: const ValueKey('mentor-lobby'),
           name:
               updatedName ??
               [
@@ -171,6 +194,7 @@ class _AccountHomeState extends State<AccountHome> {
       }
       if (user?['role'] == 'mentee') {
         return MenteeHome(
+          key: const ValueKey('mentee-home'),
           openHistory: (item) => Navigator.push(
             context,
             MaterialPageRoute(
@@ -217,6 +241,7 @@ class _AccountHomeState extends State<AccountHome> {
         );
       }
       return Scaffold(
+        key: const ValueKey('fallback-account'),
         appBar: AppBar(
           title: Text(
             user?['role'] == 'mentor' ? 'Mentor lobby' : 'My appointments',
@@ -260,6 +285,5 @@ class _AccountHomeState extends State<AccountHome> {
                 ),
         ),
       );
-    },
-  );
+  }
 }

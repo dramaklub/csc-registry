@@ -5,6 +5,7 @@ import '../widgets/clinic_connection.dart';
 import 'mentor_preview.dart';
 
 import 'package:flutter/material.dart';
+import '../widgets/clinic_backdrop.dart';
 
 import '../appointment_repository.dart';
 import '../appointment_detail.dart';
@@ -66,14 +67,22 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: busy
-        ? const ClinicTransition('Sending your request…')
-        : Scaffold(
-            appBar: AppBar(
-              toolbarHeight: 48,
-              backgroundColor: const Color(0xfffaf9f6),
-            ),
-            body: SafeArea(
-              child: FutureBuilder<List<EligibleMentor>>(
+        ? const ClinicTransition(
+            'Sending your request…',
+            subtitle: 'Notifying available mentors',
+          )
+        : ClinicBackdrop(
+            footerDots: false,
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              appBar: AppBar(
+                toolbarHeight: 48,
+                backgroundColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                scrolledUnderElevation: 0,
+              ),
+              body: SafeArea(
+                child: FutureBuilder<List<EligibleMentor>>(
                 future: mentors,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -269,6 +278,7 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                   );
                 },
               ),
+            ),
             ),
           ),
   );

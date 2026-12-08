@@ -160,43 +160,90 @@ class _RequestSentPageState extends State<RequestSentPage> {
         ),
       );
     }
-    return HandoffLayout(
-      status: 'Request details',
-      topic: widget.topic,
-      star: room?.isStar == true,
+    String formatTime(DateTime? value) {
+      if (value == null) return 'Not recorded';
+      final local = value.toLocal();
+      return '${MaterialLocalizations.of(context).formatMediumDate(local)} · ${TimeOfDay.fromDateTime(local).format(context)}';
+    }
+
+    Widget panel(String title, Widget body) => Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 20),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xffe6e1ea))),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          body,
+        ],
+      ),
+    );
+
+    final participants = [
+      for (final m in room!.mentors) (m.id, m.name, true),
+      (room.menteeId, room.menteeName, false),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       children: [
         const SessionOutcomeBanner(cancelled: true),
-        HandoffRow.when(Text(schedule)),
-        HandoffRow('Mentor', mentorName()),
-        if (room?.courseCode case final String code when code.isNotEmpty)
-          HandoffRow('Course', Text(code)),
-        if (room?.professorName case final String name when name.isNotEmpty)
-          HandoffRow('Professor', Text(name)),
-        for (final p in [
-          (room!.menteeId, room.menteeName, false),
-          for (final m in room.mentors) (m.id, m.name, true),
-        ])
-          ListTile(
-            leading: ParticipantAvatar(
-              repository: widget.repository,
-              id: p.$1,
-              name: p.$2,
-            ),
-            title: Text(p.$2),
-            subtitle: Text(p.$3 ? 'Mentor' : 'Mentee'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ParticipantProfilePage(p.$1, mentor: p.$3),
+        const SizedBox(height: 8),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text('Participants · ${participants.length}'),
+          children: [
+            for (final p in participants)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: ParticipantAvatar(
+                  repository: widget.repository,
+                  id: p.$1,
+                  name: p.$2,
+                ),
+                title: Text(p.$2),
+                subtitle: Text(p.$3 ? 'Mentor' : 'Mentee'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ParticipantProfilePage(p.$1, mentor: p.$3),
+                  ),
+                ),
               ),
-            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        panel(
+          'Request details',
+          Column(
+            children: [
+              HandoffRow('Topic', Text(widget.topic)),
+              if (room.isStar == true)
+                const HandoffRow('Type', Text('★ STAR')),
+              HandoffRow('When', Text(schedule)),
+              HandoffRow('Requested mentor', mentorName()),
+              FutureBuilder<DateTime?>(
+                future: requestedAt,
+                builder: (context, s) => HandoffRow(
+                  'Requested at',
+                  Text(
+                    s.connectionState == ConnectionState.waiting
+                        ? 'Loading…'
+                        : formatTime(s.data),
+                  ),
+                ),
+              ),
+              if (room.courseCode case final String code when code.isNotEmpty)
+                HandoffRow('Course', Text(code)),
+              if (room.professorName case final String name
+                  when name.isNotEmpty)
+                HandoffRow('Professor', Text(name)),
+            ],
           ),
-      ],
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Back to History'),
         ),
       ],
     );

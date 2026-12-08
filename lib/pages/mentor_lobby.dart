@@ -13,7 +13,10 @@ import 'package:flutter/material.dart';
 
 import '../appointment_feed.dart';
 import '../appointment_repository.dart';
+import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_motion.dart';
+import '../widgets/request_sheet.dart';
 import 'mentor_request_page.dart';
 
 class MentorLobby extends StatefulWidget {
@@ -38,6 +41,7 @@ class _MentorLobbyState extends State<MentorLobby> {
   late Stream<AppointmentFeed> feed = widget.repository.watchFeed();
   bool requested = false;
   int tab = 0;
+  int tabDirection = 1;
   Future<void> open(AppointmentSummary item) async {
     if (item.section == AppointmentSection.open || item.section == AppointmentSection.requested) {
       await showMentorRequest(context, widget.repository, item);
@@ -113,30 +117,22 @@ class _MentorLobbyState extends State<MentorLobby> {
       onSelect: (i) {
         if (i == 2 && widget.profileTab == null) {
           widget.openProfile?.call();
-        } else {
-          setState(() => tab = i);
+        } else if (i != tab) {
+          setState(() {
+            tabDirection = i > tab ? 1 : -1;
+            tab = i;
+          });
         }
       },
     ),
-    body: IndexedStack(
-      index: tab == 2 ? 1 : 0,
-      children: [
-        SafeArea(
-          child: StreamBuilder<AppointmentFeed>(
-            stream: feed,
-            builder: (context, snap) {
-              if (snap.hasError) {
-                return Center(
-                  child: TextButton(
-                    onPressed: () =>
-                        setState(() => feed = widget.repository.watchFeed()),
-                    child: const Text('Unable to load lobby · Retry'),
-                  ),
-                );
-              }
-              final data = snap.data;
-              if (data == null) return const FeedSkeleton();
-              final items = data.items
+    body: StreamBuilder<AppointmentFeed>(
+      key: ValueKey(feed),
+      stream: feed,
+      builder: (context, snap) {
+        final data = snap.data;
+        final items = data == null
+            ? const <AppointmentSummary>[]
+            : data.items
                   .where(
                     (i) => tab == 1
                         ? i.section == AppointmentSection.history
@@ -145,9 +141,17 @@ class _MentorLobbyState extends State<MentorLobby> {
                                   i.section == AppointmentSection.open),
                   )
                   .toList();
-              if (tab == 1) items.sort(compareHistory);
-              final active = data.section(AppointmentSection.active);
-              return RefreshIndicator(
+        if (tab == 1 && data != null) items.sort(compareHistory);
+        final active =
+            data?.section(AppointmentSection.active) ??
+            const <AppointmentSummary>[];
+        return ClinicTabStack(
+          showSecondary: tab == 2,
+          secondary: widget.profileTab,
+          primary: ClinicBackdrop(
+            footerDots: tab == 0,
+            child: SafeArea(
+              child: RefreshIndicator(
                 onRefresh: () async {
                   final result = widget.repository.loadFeed();
                   setState(
@@ -191,87 +195,150 @@ class _MentorLobbyState extends State<MentorLobby> {
                       const SizedBox(height: 28),
                       RequestSummaryHeader(
                         tab == 1 ? 'History' : 'Eligible\nRequests',
-                        items.length,
+                        data != null && !snap.hasError ? items.length : null,
                       ),
                     ],
-                    if (tab == 0) ...[
-                      const SizedBox(height: 12),
-                      Material(
-                        color: const Color(0xFFEEE7F5),
-                        borderRadius: BorderRadius.circular(28),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Row(
-                            children: [
-                              for (final mine in [false, true])
-                                Expanded(
-                                  child: Semantics(
-                                    selected: requested == mine,
-                                    child: TextButton(
-                                      style: TextButton.styleFrom(
-                                        minimumSize: const Size(0, 44),
-                                        backgroundColor: requested == mine
-                                            ? const Color(0xFF5B3F91)
-                                            : Colors.transparent,
-                                        foregroundColor: requested == mine
-                                            ? Colors.white
-                                            : const Color(0xFF574961),
-                                      ),
-                                      onPressed: () =>
-                                          setState(() => requested = mine),
-                                      child: Text(
-                                        mine ? 'Requested you' : 'All requests',
-                                        textAlign: TextAlign.center,
-                                      ),
+                    ClinicDirectionalSwitch(
+                      direction: tabDirection,
+                      child: KeyedSubtree(
+                        key: ValueKey(
+                          'lobby-$tab-${requested ? 'req' : 'all'}-${snap.hasError ? 'err' : data == null ? 'load' : 'data'}',
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (snap.hasError) ...[
+                              const SizedBox(height: 20),
+                              RequestSheetMessage(
+                                title: 'Couldn’t load the lobby',
+                                message:
+                                    'Check your connection and try again.',
+                                primaryLabel: 'Try again',
+                                onPrimary: () => setState(
+                                  () => feed = widget.repository.watchFeed(),
+                                ),
+                              ),
+                            ] else if (data == null) ...[
+                              const SizedBox(height: 16),
+                              const FeedSkeleton(),
+                            ] else ...[
+                              if (tab == 0) ...[
+                                const SizedBox(height: 12),
+                                Material(
+                                  color: const Color(0xFFEEE7F5),
+                                  borderRadius: BorderRadius.circular(28),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: Row(
+                                      children: [
+                                        for (final mine in [false, true])
+                                          Expanded(
+                                            child: Semantics(
+                                              selected: requested == mine,
+                                              child: TextButton(
+                                                style: TextButton.styleFrom(
+                                                  minimumSize: const Size(
+                                                    0,
+                                                    44,
+                                                  ),
+                                                  backgroundColor:
+                                                      requested == mine
+                                                      ? const Color(0xFF5B3F91)
+                                                      : Colors.transparent,
+                                                  foregroundColor:
+                                                      requested == mine
+                                                      ? Colors.white
+                                                      : const Color(0xFF574961),
+                                                ),
+                                                onPressed: () {
+                                                  if (requested == mine) return;
+                                                  setState(() {
+                                                    tabDirection = mine ? 1 : -1;
+                                                    requested = mine;
+                                                  });
+                                                },
+                                                child: Text(
+                                                  mine
+                                                      ? 'Requested you'
+                                                      : 'All requests',
+                                                  textAlign: TextAlign.center,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
                                 ),
+                              ],
+                              const SizedBox(height: 16),
+                              if (items.isEmpty && tab == 1)
+                                const EmptyHistory(),
+                              if (items.isEmpty && tab == 0)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF5EFD0),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    requested
+                                        ? 'No requests specifically for you yet.'
+                                        : 'No eligible requests yet.',
+                                  ),
+                                ),
+                              ...items.map(
+                                (item) => tab == 1
+                                    ? HistoryTile(
+                                        item,
+                                        mentor: true,
+                                        onTap: () => open(item),
+                                      )
+                                    : card(item),
+                              ),
+                              if (tab == 0) ...[
+                                const Divider(
+                                  height: 32,
+                                  color: Color(0xFFE7E1EA),
+                                ),
+                                const Text(
+                                  'Active rooms',
+                                  style: TextStyle(
+                                    fontFamily: 'Nunito',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                if (active.isEmpty)
+                                  const Text(
+                                    'No active rooms.',
+                                    style: TextStyle(color: Color(0xFF645E69)),
+                                  ),
+                                ...active.map(
+                                  (item) => ConfirmedSessionRow(
+                                    item,
+                                    mentor: true,
+                                    when: clinicTime(context, item.scheduledAt),
+                                    onTap: () => open(item),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ),
+                          ],
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 16),
-                    if (items.isEmpty && tab == 1) const EmptyHistory(),
-                    if (items.isEmpty && tab == 0)
-                      const Text('No eligible requests right now.'),
-                    ...items.map(
-                      (item) => tab == 1
-                          ? HistoryTile(
-                              item,
-                              mentor: true,
-                              onTap: () => open(item),
-                            )
-                          : card(item),
                     ),
-                    if (tab == 0) ...[
-                      const Divider(height: 32, color: Color(0xFFE7E1EA)),
-                      Text(
-                        'Active rooms',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      if (active.isEmpty) const Text('No active rooms.'),
-                      ...active.map(
-                        (item) => ConfirmedSessionRow(
-                          item,
-                          mentor: true,
-                          when: clinicTime(context, item.scheduledAt),
-                          onTap: () => open(item),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
-              );
-            },
+              ),
+            ),
           ),
-        ),
-        if (tab == 2) widget.profileTab!,
-      ],
+        );
+      },
     ),
   );
 }

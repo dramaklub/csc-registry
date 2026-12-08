@@ -2,6 +2,7 @@ import '../widgets/request_type.dart';
 import '../widgets/request_reveal.dart';
 
 import 'package:flutter/material.dart';
+import '../widgets/clinic_backdrop.dart';
 
 import '../appointment_repository.dart';
 import '../widgets/clinic_feedback.dart';
@@ -139,11 +140,18 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: paper,
-    appBar: AppBar(backgroundColor: paper, toolbarHeight: 48),
-    body: SafeArea(
-      child: FutureBuilder<List<String>>(
+  Widget build(BuildContext context) => ClinicBackdrop(
+    footerDots: false,
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 48,
+      ),
+      body: SafeArea(
+        child: FutureBuilder<List<String>>(
         future: topics,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -379,6 +387,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
           );
         },
       ),
+    ),
     ),
   );
 }

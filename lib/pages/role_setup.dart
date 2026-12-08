@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/clinic_backdrop.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -101,8 +102,10 @@ class _RoleSetupState extends State<RoleSetup> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFFFAF9F6),
-    body: SafeArea(
-      child: Center(
+    body: ClinicBackdrop(
+      footerDots: false,
+      child: SafeArea(
+        child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: ListView(
@@ -163,6 +166,7 @@ class _RoleSetupState extends State<RoleSetup> {
           ),
         ),
       ),
+    ),
     ),
   );
 }

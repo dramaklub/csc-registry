@@ -2,6 +2,7 @@ import '../widgets/profile_type.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
+import '../widgets/clinic_backdrop.dart';
 import 'package:flutter/services.dart';
 
 typedef Slot = (int, int);
@@ -53,39 +54,44 @@ class _AvailabilityState extends State<AvailabilityPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xfffaf9f6),
-    appBar: AppBar(
-      toolbarHeight: 48,
-      backgroundColor: const Color(0xfffaf9f6),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: SvgPicture.asset('assets/mentee_home/brand.svg', width: 28),
-        ),
-      ],
-    ),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: FilledButton(
-          onPressed: () => Navigator.pop(context, slots),
-          child: const Text('Confirm availability'),
+  Widget build(BuildContext context) => ClinicBackdrop(
+    footerDots: false,
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        toolbarHeight: 48,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: SvgPicture.asset('assets/mentee_home/brand.svg', width: 28),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: FilledButton(
+            onPressed: () => Navigator.pop(context, slots),
+            child: const Text('Confirm availability'),
+          ),
         ),
       ),
-    ),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Text('Weekly availability', style: ProfileType.title),
-            const SizedBox(height: 10),
-            const Text('Philippine time · UTC+8'),
-            const SizedBox(height: 16),
-            for (int day = 1; day <= 7; day++) dayRow(day),
-          ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              const Text('Weekly availability', style: ProfileType.title),
+              const SizedBox(height: 10),
+              const Text('Philippine time · UTC+8'),
+              const SizedBox(height: 16),
+              for (int day = 1; day <= 7; day++) dayRow(day),
+            ],
+          ),
         ),
       ),
     ),
