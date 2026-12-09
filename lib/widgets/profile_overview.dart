@@ -289,9 +289,9 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
-                  backgroundColor: const Color(0xFFFBE5E7),
-                  foregroundColor: const Color(0xFF812D40),
-                  side: const BorderSide(color: Color(0xFFE3B8C1)),
+                  backgroundColor: const Color(0xB8FAF9F6),
+                  foregroundColor: const Color(0xFF513878),
+                  side: const BorderSide(color: Color(0xFFB7A4CF), width: 1.4),
                   shape: const StadiumBorder(),
                   textStyle: const TextStyle(
                     fontSize: 15,
