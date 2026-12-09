@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import '../widgets/clinic_backdrop.dart';
 
 import '../appointment_detail.dart';
@@ -15,15 +16,26 @@ class ParticipantProfilePage extends StatefulWidget {
 }
 
 class _ParticipantProfilePageState extends State<ParticipantProfilePage> {
-  Future<EligibleMentor> load() async => EligibleMentor.fromJson(
-    await db
-        .from('users')
-        .select(
-          'id,first_name,last_name,bio,course,year_level,social_url,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
-        )
-        .eq('id', widget.id)
-        .single(),
-  );
+  Future<EligibleMentor> load() async {
+    const fullSelect =
+        'id,first_name,last_name,bio,course,year_level,social_url,social_links,contact_email,contact_number,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)';
+    const legacySelect =
+        'id,first_name,last_name,bio,course,year_level,social_url,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)';
+    try {
+      return EligibleMentor.fromJson(
+        await db.from('users').select(fullSelect).eq('id', widget.id).single(),
+      );
+    } on PostgrestException catch (error) {
+      if (error.code != '42703') rethrow;
+      return EligibleMentor.fromJson(
+        await db
+            .from('users')
+            .select(legacySelect)
+            .eq('id', widget.id)
+            .single(),
+      );
+    }
+  }
   late Future<EligibleMentor> profile = load();
   @override
   Widget build(BuildContext context) => ClinicBackdrop(

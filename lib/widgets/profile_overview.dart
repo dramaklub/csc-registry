@@ -6,6 +6,7 @@ import 'clinic_feedback.dart';
 import 'profile_photo.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../appointment_detail.dart';
 import '../profile_options.dart';
@@ -42,6 +43,66 @@ class _ProfileOverviewState extends State<ProfileOverview> {
 
   static const purple = Color(0xFF5B3F91);
   static const lavender = Color(0xFFE6DFEF);
+
+  Future<void> _openExternal(Uri uri, String errorMessage) async {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    if (mounted) showClinicToast(context, errorMessage);
+  }
+
+  Future<void> _copy(String value, String label) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (mounted) {
+      showClinicToast(context, '$label copied.', kind: ToastKind.notice);
+    }
+  }
+
+  Widget _contactRow({
+    required IconData icon,
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+    VoidCallback? onCopy,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
+      color: const Color(0xFFF3EFF7),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        leading: Icon(icon, size: 20, color: purple),
+        title: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF645E69),
+          ),
+        ),
+        subtitle: Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF242326),
+          ),
+        ),
+        trailing: onCopy == null
+            ? const Icon(Icons.open_in_new_rounded, size: 17, color: purple)
+            : IconButton(
+                tooltip: 'Copy $label',
+                icon: const Icon(Icons.copy_rounded, size: 17, color: purple),
+                onPressed: onCopy,
+              ),
+        onTap: onTap,
+      ),
+    ),
+  );
   @override
   Widget build(BuildContext context) {
     final p = widget.person;
@@ -111,35 +172,46 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               const SizedBox(height: 6),
               Text(p.bio),
             ],
-            if (publicProfileLink(p.socialUrl) case final link?)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    icon: const Icon(Icons.open_in_new, size: 16),
-                    label: Text(
-                      link.host == 'github.com' ? 'GitHub Link' : link.host,
-                    ),
-                    onPressed: () async {
-                      try {
-                        if (await launchUrl(
-                          link,
-                          mode: LaunchMode.externalApplication,
-                        )) {
-                          return;
-                        }
-                      } catch (_) {}
-                      if (context.mounted) {
-                        showClinicToast(
-                          context,
-                          'Could not open the profile link.',
-                        );
-                      }
-                    },
+            if (p.hasContactInfo) ...[
+              if (p.bio.trim().isNotEmpty) const SizedBox(height: 22),
+              const Text('Contact & links', style: heading),
+              const SizedBox(height: 10),
+              if (p.contactEmail.isNotEmpty)
+                _contactRow(
+                  icon: Icons.mail_outline_rounded,
+                  label: 'Email',
+                  value: p.contactEmail,
+                  onTap: () => _openExternal(
+                    Uri(scheme: 'mailto', path: p.contactEmail),
+                    'Could not open email app.',
                   ),
+                  onCopy: () => _copy(p.contactEmail, 'Email'),
                 ),
-              ),
+              if (p.contactNumber.isNotEmpty)
+                _contactRow(
+                  icon: Icons.phone_outlined,
+                  label: 'Contact number',
+                  value: p.contactNumber,
+                  onTap: () => _openExternal(
+                    Uri(scheme: 'tel', path: p.contactNumber),
+                    'Could not open phone dialer.',
+                  ),
+                  onCopy: () => _copy(p.contactNumber, 'Contact number'),
+                ),
+              for (final raw in p.socialLinks)
+                if (publicProfileLink(raw) case final link?)
+                  _contactRow(
+                    icon: Icons.link_rounded,
+                    label: contactLinkLabel(link),
+                    value: link.path.length > 1
+                        ? '${link.host.replaceFirst(RegExp(r'^www\.'), '')}${link.path}'
+                        : link.host.replaceFirst(RegExp(r'^www\.'), ''),
+                    onTap: () => _openExternal(
+                      link,
+                      'Could not open the profile link.',
+                    ),
+                  ),
+            ],
 
             if (widget.mentor) ...[
               const SizedBox(height: 22),
@@ -214,9 +286,21 @@ class _ProfileOverviewState extends State<ProfileOverview> {
             ],
             if (widget.signOut != null) ...[
               const Divider(height: 36),
-              TextButton(
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  backgroundColor: const Color(0xFFFBE5E7),
+                  foregroundColor: const Color(0xFF812D40),
+                  side: const BorderSide(color: Color(0xFFE3B8C1)),
+                  shape: const StadiumBorder(),
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 onPressed: widget.signOut,
-                child: const Text('Sign out'),
+                icon: const Icon(Icons.logout_rounded, size: 18),
+                label: const Text('Sign out'),
               ),
             ],
           ],

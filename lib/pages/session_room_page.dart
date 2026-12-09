@@ -93,8 +93,10 @@ Future<void> showMenteeRequest(
                 );
               } else if (room.status != AppointmentStatus.pending) {
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (sheet.mounted && ModalRoute.of(sheet)?.isCurrent == true)
+                  if (sheet.mounted &&
+                      ModalRoute.of(sheet)?.isCurrent == true) {
                     Navigator.pop(sheet, room.status);
+                  }
                 });
                 content = const Padding(
                   key: ValueKey('mentee-entering'),
@@ -127,12 +129,13 @@ Future<void> showMenteeRequest(
   }
   if (outcome != null && context.mounted) {
     if (outcome == AppointmentStatus.accepted ||
-        outcome == AppointmentStatus.inProgress)
+        outcome == AppointmentStatus.inProgress) {
       showClinicToast(
         context,
         "Your mentor confirmed the request.",
         kind: ToastKind.success,
       );
+    }
     await Navigator.push<void>(
       context,
       MaterialPageRoute(builder: (_) => SessionRoomPage(repository, id)),
@@ -382,8 +385,9 @@ class _SessionRoomPageState extends State<SessionRoomPage>
                 notesStarted: r.notesStarted,
                 onEnd: r.canFinalize ? () => endSession(r) : null,
               );
-              if (widget.initialRoom?.status == AppointmentStatus.inProgress)
+              if (widget.initialRoom?.status == AppointmentStatus.inProgress) {
                 return clock;
+              }
               return TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0.0, end: 1.0),
                 duration: Duration(
@@ -422,6 +426,18 @@ class _SessionRoomPageState extends State<SessionRoomPage>
                     : r.status.name,
                 topic: r.customTopic ?? r.topic,
                 star: r.isStar == true,
+                actions: [
+                  if (undo)
+                    OutlinedButton(
+                      onPressed: busy ? null : () => ready(true),
+                      child: Text(busy ? 'Updating…' : 'Mark unready'),
+                    )
+                  else if (r.canReady)
+                    FilledButton(
+                      onPressed: busy ? null : () => ready(false),
+                      child: Text(busy ? 'Updating…' : 'Mark ready'),
+                    ),
+                ],
                 children: [
                   ExpansionTile(
                     tilePadding: EdgeInsets.zero,
@@ -510,18 +526,6 @@ class _SessionRoomPageState extends State<SessionRoomPage>
                               ),
                             )
                           : const Icon(Icons.chevron_right),
-                    ),
-                ],
-                actions: [
-                  if (undo)
-                    OutlinedButton(
-                      onPressed: busy ? null : () => ready(true),
-                      child: Text(busy ? 'Updating…' : 'Mark unready'),
-                    )
-                  else if (r.canReady)
-                    FilledButton(
-                      onPressed: busy ? null : () => ready(false),
-                      child: Text(busy ? 'Updating…' : 'Mark ready'),
                     ),
                 ],
               ),

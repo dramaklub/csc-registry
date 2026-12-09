@@ -35,8 +35,9 @@ class RequestPush {
 
     void open(RemoteMessage message) {
       final id = message.data['appointment_id'];
-      if (current() && message.data['recipient'] == user && id is String)
+      if (current() && message.data['recipient'] == user && id is String) {
         navigate(id);
+      }
     }
 
     try {

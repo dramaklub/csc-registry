@@ -3,6 +3,7 @@ import '../widgets/request_reveal.dart';
 
 import 'package:flutter/material.dart';
 import '../widgets/clinic_backdrop.dart';
+import '../widgets/request_sheet.dart';
 
 import '../appointment_repository.dart';
 import '../widgets/clinic_feedback.dart';
@@ -91,7 +92,6 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
     if (sent != null && mounted) Navigator.pop(context, sent);
   }
 
-  static const paper = Color(0xFFFAF9F6);
   static const field = Color(0xFFF0EDF3);
   static const selectedFill = Color(0xFFDFD2F2);
   static const purple = Color(0xFF5B3F91);
@@ -229,49 +229,74 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                             ),
                             trailing: const Icon(Icons.expand_more_rounded),
                             onTap: () async {
-                              final choice = await showModalBottomSheet<String>(
-                                context: context,
-                                useSafeArea: true,
-                                showDragHandle: true,
-                                builder: (sheet) => ListView(
-                                  shrinkWrap: true,
-                                  padding: const EdgeInsets.fromLTRB(
-                                    20,
-                                    0,
-                                    20,
-                                    24,
-                                  ),
-                                  children: [
-                                    Text(
-                                      'Select a topic',
-                                      style: RequestType.heading.copyWith(
-                                        fontSize: 24,
-                                      ),
+                              final choice = await showRequestSheet<String>(
+                                context,
+                                (sheet) => SafeArea(
+                                  top: false,
+                                  child: ListView(
+                                    shrinkWrap: true,
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      0,
+                                      20,
+                                      24,
                                     ),
-                                    const SizedBox(height: 12),
-                                    for (final name in names)
-                                      ListTile(
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            16,
+                                    children: [
+                                      Text(
+                                        'Select a topic',
+                                        style: RequestType.heading.copyWith(
+                                          fontSize: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      for (final name in names)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 6,
+                                          ),
+                                          child: Material(
+                                            color: name == selected
+                                                ? selectedFill
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                            clipBehavior: Clip.antiAlias,
+                                            child: ListTile(
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 16,
+                                                    vertical: 2,
+                                                  ),
+                                              title: Text(
+                                                name,
+                                                style: RequestType.control
+                                                    .copyWith(
+                                                      color: name == selected
+                                                          ? purple
+                                                          : null,
+                                                    ),
+                                              ),
+                                              trailing: name == selected
+                                                  ? const Icon(
+                                                      Icons.check_rounded,
+                                                      color: purple,
+                                                      size: 20,
+                                                    )
+                                                  : null,
+                                              onTap: () =>
+                                                  Navigator.pop(sheet, name),
+                                            ),
                                           ),
                                         ),
-                                        selected: name == selected,
-                                        selectedTileColor: selectedFill,
-                                        title: Text(
-                                          name,
-                                          style: RequestType.control,
-                                        ),
-                                        trailing: name == selected
-                                            ? const Icon(Icons.check_rounded)
-                                            : null,
-                                        onTap: () => Navigator.pop(sheet, name),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
+                                enableDrag: true,
                               );
-                              if (mounted && choice != null)
+                              if (mounted && choice != null) {
                                 setState(() => draft.topic = choice);
+                              }
                             },
                           ),
                         ),

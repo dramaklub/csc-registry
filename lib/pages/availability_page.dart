@@ -3,6 +3,7 @@ import '../widgets/profile_type.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 import '../widgets/clinic_backdrop.dart';
+import '../widgets/request_sheet.dart';
 import 'package:flutter/services.dart';
 
 typedef Slot = (int, int);
@@ -32,17 +33,10 @@ class _AvailabilityState extends State<AvailabilityPage> {
     for (final e in widget.initial.entries) e.key: [...e.value],
   };
   Future<void> edit(int day, [Slot? old]) async {
-    final result = await showModalBottomSheet<Slot>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: const Color(0xfffaf9f6),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) =>
-          TimeSlotSheet(day: day, old: old, windows: slots[day] ?? []),
+    final result = await showRequestSheet<Slot>(
+      context,
+      (_) => TimeSlotSheet(day: day, old: old, windows: slots[day] ?? []),
+      enableDrag: true,
     );
     if (result == null || !mounted) return;
     setState(() {

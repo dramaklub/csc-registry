@@ -9,8 +9,10 @@ import '../widgets/clinic_backdrop.dart';
 
 import '../appointment_repository.dart';
 import '../appointment_detail.dart';
+import '../profile_options.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/request_sheet.dart';
 
 class ChooseMentorPage extends StatefulWidget {
   const ChooseMentorPage({
@@ -115,6 +117,7 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                         ({
                           String? id,
                           String label,
+                          String subtitle,
                           String detail,
                           String? photo,
                         })
@@ -122,6 +125,7 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                         (
                           id: null,
                           label: 'Open to any mentor',
+                          subtitle: '',
                           detail: '',
                           photo: null,
                         ),
@@ -130,6 +134,11 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                             id: m.id,
                             photo: m.photoUrl?.trim(),
                             label: m.name.trim().isEmpty ? 'Mentor' : m.name,
+                            subtitle: [
+                              if (m.course.isNotEmpty) m.course,
+                              if (m.year != null) yearLabel(m.year!),
+                              if (m.hasContactInfo) 'Contact info',
+                            ].join(' · '),
                             detail: !m.specialties.contains(widget.topic)
                                 ? ''
                                 : 'Recommended',
@@ -196,6 +205,17 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                                       option.label,
                                       style: RequestType.control,
                                     ),
+                                    subtitle: option.subtitle.isEmpty
+                                        ? null
+                                        : Text(
+                                            option.subtitle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xFF645E69),
+                                            ),
+                                          ),
                                     trailing: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
@@ -239,15 +259,11 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                                       final mentor = available.firstWhere(
                                         (m) => m.id == option.id,
                                       );
-                                      final chosen =
-                                          await showModalBottomSheet<bool>(
-                                            context: context,
-                                            isScrollControlled: true,
-                                            useSafeArea: true,
-                                            showDragHandle: true,
-                                            builder: (_) =>
-                                                MentorPreview(mentor, local),
-                                          );
+                                      final chosen = await showRequestSheet<bool>(
+                                        context,
+                                        (_) => MentorPreview(mentor, local),
+                                        enableDrag: true,
+                                      );
                                       if (mounted && chosen == true) {
                                         selectMentor(mentor.id);
                                       }

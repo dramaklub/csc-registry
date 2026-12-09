@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
-Future<T?> showRequestSheet<T>(BuildContext context, WidgetBuilder builder) {
+Future<T?> showRequestSheet<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  bool enableDrag = false,
+}) {
   final reduced = MediaQuery.disableAnimationsOf(context);
   return showModalBottomSheet<T>(
     context: context,
     builder: builder,
     useSafeArea: true,
     isScrollControlled: true,
-    enableDrag: false,
+    enableDrag: enableDrag,
     showDragHandle: true,
     sheetAnimationStyle: AnimationStyle(
       duration: reduced ? Duration.zero : const Duration(milliseconds: 280),
@@ -19,7 +23,7 @@ Future<T?> showRequestSheet<T>(BuildContext context, WidgetBuilder builder) {
     ),
     constraints: BoxConstraints(
       maxWidth: 560,
-      maxHeight: MediaQuery.sizeOf(context).height * .86,
+      maxHeight: MediaQuery.sizeOf(context).height * .88,
     ),
     backgroundColor: const Color(0xfffaf9f6),
     shape: const RoundedRectangleBorder(

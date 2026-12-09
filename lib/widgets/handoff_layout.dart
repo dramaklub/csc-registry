@@ -94,20 +94,20 @@ enum _RowTone { standard, schedule, muted }
 
 class HandoffRow extends StatelessWidget {
   const HandoffRow(this.label, this.value, {super.key})
-    : tone = _RowTone.standard;
+    : _tone = _RowTone.standard;
   const HandoffRow.when(this.value, {super.key})
     : label = 'When',
-      tone = _RowTone.schedule;
+      _tone = _RowTone.schedule;
   const HandoffRow.requested(this.value, {super.key})
     : label = 'Requested',
-      tone = _RowTone.muted;
+      _tone = _RowTone.muted;
   final String label;
   final Widget value;
-  final _RowTone tone;
+  final _RowTone _tone;
   @override
   Widget build(BuildContext context) {
-    final highlighted = tone == _RowTone.schedule;
-    final muted = tone == _RowTone.muted;
+    final highlighted = _tone == _RowTone.schedule;
+    final muted = _tone == _RowTone.muted;
     final ink = highlighted ? const Color(0xff503775) : const Color(0xff645e69);
     return Column(
       children: [

@@ -37,8 +37,9 @@ class _ConnectionStatus extends InheritedWidget {
 
 bool allowOnlineSubmit(BuildContext context) {
   if (context.getInheritedWidgetOfExactType<_ConnectionStatus>()?.offline !=
-      true)
+      true) {
     return true;
+  }
   showClinicToast(
     context,
     'You’re offline. Reconnect to submit.',

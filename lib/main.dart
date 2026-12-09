@@ -46,6 +46,16 @@ class ClinicApp extends StatelessWidget {
         surface: const Color(0xFFF8F8F8),
       ),
       scaffoldBackgroundColor: const Color(0xFFF8F8F8),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Color(0xFFFAF9F6),
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: Color(0xFFC9BDD8),
+        dragHandleSize: Size(40, 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        clipBehavior: Clip.antiAlias,
+      ),
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           for (final platform in TargetPlatform.values)

@@ -271,7 +271,7 @@ class _RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final when = item.scheduledAt?.toLocal();
-    if (item.section == AppointmentSection.active)
+    if (item.section == AppointmentSection.active) {
       return ConfirmedSessionRow(
         item,
         mentor: false,
@@ -280,6 +280,7 @@ class _RequestCard extends StatelessWidget {
             : '${_date(context, when)} · ${TimeOfDay.fromDateTime(when).format(context)}',
         onTap: openRoom == null ? null : () => openRoom!(item.id),
       );
+    }
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       elevation: 0,

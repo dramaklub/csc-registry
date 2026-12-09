@@ -112,8 +112,9 @@ class _SessionClockState extends State<SessionClock>
         if (pointer != event.pointer) return;
         pointer = null;
         final delta = event.position - swipeStart!;
-        if (delta.dy < -64 && -delta.dy > delta.dx.abs() * 1.5)
+        if (delta.dy < -64 && -delta.dy > delta.dx.abs() * 1.5) {
           widget.onEnd?.call();
+        }
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -33,8 +33,9 @@ class _ParticipantAvatarState extends State<ParticipantAvatar> {
   @override
   void didUpdateWidget(ParticipantAvatar old) {
     super.didUpdateWidget(old);
-    if (widget.id != old.id || widget.repository != old.repository)
+    if (widget.id != old.id || widget.repository != old.repository) {
       photo = lookup();
+    }
   }
 
   @override

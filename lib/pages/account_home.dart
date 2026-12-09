@@ -45,8 +45,9 @@ class _AccountHomeState extends State<AccountHome> {
       });
       readNotification();
       push.start(db.auth.currentUser!.id, openRequest, (text) {
-        if (mounted && !signingOut)
+        if (mounted && !signingOut) {
           showClinicToast(context, text, kind: ToastKind.notice);
+        }
       });
     }
   }
@@ -77,11 +78,12 @@ class _AccountHomeState extends State<AccountHome> {
         openNotification(id);
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         showClinicToast(
           context,
           'Could not open this request. Check your connection.',
         );
+      }
     }
   }
 
@@ -232,8 +234,9 @@ class _AccountHomeState extends State<AccountHome> {
             );
             if (sent == null) return false;
             draft = RequestDraft();
-            if (context.mounted)
+            if (context.mounted) {
               await showMenteeRequest(context, AppointmentRepository(db), sent);
+            }
             return true;
           },
           watchFeed: AppointmentRepository(db).watchFeed,

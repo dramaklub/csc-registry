@@ -2,9 +2,11 @@ import '../widgets/profile_type.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../appointment_detail.dart';
 import '../clinic_client.dart';
+import '../profile_options.dart';
 import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_loader.dart';
 import '../widgets/profile_overview.dart';
@@ -27,15 +29,28 @@ class MyProfilePage extends StatefulWidget {
 class _MyProfilePageState extends State<MyProfilePage> {
   Future<EligibleMentor> load() async {
     final user = db.auth.currentUser!;
-    final row = await db
-        .from('users')
-        .select(
-          'id,first_name,last_name,bio,course,year_level,social_url,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
-        )
-        .eq('id', user.id)
-        .single();
+    const fullSelect =
+        'id,first_name,last_name,bio,course,year_level,social_url,social_links,contact_email,contact_number,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)';
+    const legacySelect =
+        'id,first_name,last_name,bio,course,year_level,social_url,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)';
+    Map<String, dynamic> row;
+    try {
+      row = Map<String, dynamic>.from(
+        await db.from('users').select(fullSelect).eq('id', user.id).single(),
+      );
+    } on PostgrestException catch (error) {
+      if (error.code != '42703') rethrow;
+      row = Map<String, dynamic>.from(
+        await db.from('users').select(legacySelect).eq('id', user.id).single(),
+      );
+    }
     if ([row['first_name'], row['last_name']].join().trim().isEmpty) {
-      row['first_name'] = user.userMetadata?['full_name'] ?? '';
+      final (firstName, lastName) = splitGoogleName(user.userMetadata);
+      row['first_name'] = firstName;
+      row['last_name'] = lastName;
+    }
+    if ((row['photo_url'] as String? ?? '').trim().isEmpty) {
+      row['photo_url'] = googlePhotoUrl(user.userMetadata);
     }
     return EligibleMentor.fromJson(row);
   }

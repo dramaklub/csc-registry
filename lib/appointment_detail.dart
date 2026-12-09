@@ -34,23 +34,49 @@ class EligibleMentor {
           .where((s) => s.isNotEmpty)
           .join(' '),
       photoUrl = row['photo_url'] as String?,
-      socialUrl = row['social_url'] ?? '',
+      socialLinks = _parseLinks(row['social_links'], row['social_url']),
+      socialUrl = _parseLinks(row['social_links'], row['social_url']).firstOrNull ?? '',
+      contactEmail = (row['contact_email'] as String? ?? '').trim(),
+      contactNumber = (row['contact_number'] as String? ?? '').trim(),
       bio = row['bio'] ?? '',
       course = row['course'] ?? '',
       year = row['year_level'],
-      specialties = List<String>.from(row['specialties']),
+      specialties = List<String>.from(row['specialties'] ?? const []),
       windows =
-          (row['mentor_weekly_hours'] as List)
+          ((row['mentor_weekly_hours'] as List?) ?? const [])
               .cast<Map<String, dynamic>>()
               .map(MentorWindow.fromJson)
               .toList()
             ..sort((a, b) => a.start.compareTo(b.start));
+
+  static List<String> _parseLinks(Object? rawList, Object? rawSingle) {
+    final result = <String>[];
+    if (rawList is List) {
+      for (final item in rawList) {
+        if (item is String) {
+          final value = item.trim();
+          if (value.isNotEmpty && !result.contains(value)) result.add(value);
+        }
+      }
+    }
+    if (rawSingle is String) {
+      final value = rawSingle.trim();
+      if (value.isNotEmpty && !result.contains(value)) result.add(value);
+    }
+    return List.unmodifiable(result);
+  }
+
   final String? photoUrl;
-  final String id, name, bio, course, socialUrl;
+  final String id, name, bio, course, socialUrl, contactEmail, contactNumber;
+  final List<String> socialLinks;
   final int? year;
   final List<String> specialties;
   final List<MentorWindow> windows;
   String get label => name.isEmpty ? 'Mentor' : name;
+  bool get hasContactInfo =>
+      contactEmail.isNotEmpty ||
+      contactNumber.isNotEmpty ||
+      socialLinks.any((u) => publicProfileLink(u) != null);
   List<String> matches(String topic, DateTime local) => [
     if (specialties.contains(topic)) 'Topic match',
     if (windows.any((w) => w.covers(local))) 'Time match',

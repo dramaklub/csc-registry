@@ -24,13 +24,24 @@ class AppointmentRepository {
   }
 
   Future<List<EligibleMentor>> loadMentorDirectory() async {
-    final rows = await client
-        .from('users')
-        .select(
-          'id,first_name,last_name,bio,course,year_level,social_url,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)',
-        )
-        .eq('role', 'mentor');
-    return rows.map(EligibleMentor.fromJson).toList();
+    const fullSelect =
+        'id,first_name,last_name,bio,course,year_level,social_url,social_links,contact_email,contact_number,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)';
+    const legacySelect =
+        'id,first_name,last_name,bio,course,year_level,social_url,photo_url,specialties,mentor_weekly_hours(weekday,start_minute,end_minute)';
+    List<dynamic> rows;
+    try {
+      rows = await client.from('users').select(fullSelect).eq('role', 'mentor');
+    } on PostgrestException catch (error) {
+      if (error.code != '42703') rethrow;
+      rows = await client
+          .from('users')
+          .select(legacySelect)
+          .eq('role', 'mentor');
+    }
+    return rows
+        .cast<Map<String, dynamic>>()
+        .map(EligibleMentor.fromJson)
+        .toList();
   }
 
   Future<String> unready(String id) => act('unready', {'appointment_id': id});

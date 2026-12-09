@@ -13,6 +13,7 @@ import '../clinic_client.dart';
 import '../profile_options.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/request_sheet.dart';
 
 class ClinicProfilePage extends StatefulWidget {
   const ClinicProfilePage(
@@ -32,36 +33,95 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
   final form = GlobalKey<FormState>();
   final selected = <String>{};
   final hours = <int, List<(int, int)>>{};
+  final linkControllers = <TextEditingController>[];
   String? photoUrl;
-  String socialUrl = '', originalLink = '';
   String first = '', last = '', course = '', bio = '';
+  String contactEmail = '', contactNumber = '';
   int? year;
   bool busy = false;
   late bool expertiseOpen = widget.setup;
   bool get mentor => widget.role == 'mentor';
   late Future<List<String>> data = load();
+
+  @override
+  void dispose() {
+    for (final c in linkControllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _setLinkControllers(List<String> values) {
+    for (final c in linkControllers) {
+      c.dispose();
+    }
+    linkControllers
+      ..clear()
+      ..addAll(
+        values.isEmpty
+            ? [TextEditingController()]
+            : values.take(4).map((v) => TextEditingController(text: v)),
+      );
+  }
+
   Future<List<String>> load() async {
     final user = db.auth.currentUser!;
-    final profile = await db
-        .from('users')
-        .select(
-          'first_name,last_name,course,year_level,bio,specialties,social_url,photo_url',
-        )
-        .eq('id', user.id)
-        .single();
-    first = profile['first_name'];
-    last = profile['last_name'];
-    if (first.isEmpty && last.isEmpty) {
-      first =
-          user.userMetadata?['given_name'] as String? ??
-          user.userMetadata?['full_name'] as String? ??
-          '';
-      last = user.userMetadata?['family_name'] as String? ?? '';
+    const fullSelect =
+        'first_name,last_name,course,year_level,bio,specialties,social_url,social_links,contact_email,contact_number,photo_url';
+    const legacySelect =
+        'first_name,last_name,course,year_level,bio,specialties,social_url,photo_url';
+    Map<String, dynamic> profile;
+    try {
+      profile = Map<String, dynamic>.from(
+        await db.from('users').select(fullSelect).eq('id', user.id).single(),
+      );
+    } on PostgrestException catch (error) {
+      if (error.code != '42703') rethrow;
+      profile = Map<String, dynamic>.from(
+        await db.from('users').select(legacySelect).eq('id', user.id).single(),
+      );
     }
-    photoUrl = profile['photo_url'];
-    socialUrl = profile['social_url'] ?? '';
-    originalLink = socialUrl;
-    course = profile['course'] ?? '';
+
+    final savedFirst = (profile['first_name'] as String? ?? '').trim();
+    final savedLast = (profile['last_name'] as String? ?? '').trim();
+    if (widget.setup || (savedFirst.isEmpty && savedLast.isEmpty)) {
+      final (f, l) = splitGoogleName(
+        user.userMetadata,
+        existingFirst: savedFirst,
+        existingLast: savedLast,
+      );
+      first = f;
+      last = l;
+    } else {
+      first = savedFirst;
+      last = savedLast;
+    }
+
+    photoUrl = (profile['photo_url'] as String?)?.trim();
+    if (photoUrl == null || photoUrl!.isEmpty) {
+      photoUrl = googlePhotoUrl(user.userMetadata);
+    }
+
+    final existingLinks = <String>[];
+    if (profile['social_links'] is List) {
+      for (final item in profile['social_links'] as List) {
+        if (item is String && item.trim().isNotEmpty) {
+          existingLinks.add(item.trim());
+        }
+      }
+    }
+    final legacySingle = (profile['social_url'] as String? ?? '').trim();
+    if (legacySingle.isNotEmpty && !existingLinks.contains(legacySingle)) {
+      existingLinks.add(legacySingle);
+    }
+    _setLinkControllers(existingLinks);
+
+    contactEmail = (profile['contact_email'] as String? ?? '').trim();
+    if (widget.setup && contactEmail.isEmpty) {
+      contactEmail = (user.email ?? '').trim();
+    }
+    contactNumber = (profile['contact_number'] as String? ?? '').trim();
+    course = (profile['course'] as String? ?? '').trim();
     year = profile['year_level'];
     bio = profile['bio'] ?? '';
     if (!mentor) return [];
@@ -95,10 +155,21 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
     if (busy || !form.currentState!.validate()) return;
     setState(() => busy = true);
     try {
+      final normalizedLinks = <String>[];
+      for (final controller in linkControllers) {
+        final link = normalizeProfileLink(controller.text);
+        if (link.isNotEmpty && !normalizedLinks.contains(link)) {
+          normalizedLinks.add(link);
+        }
+      }
       final details = <String, dynamic>{
-        'social_url': socialUrl.trim(),
-        'first_name': first,
-        'last_name': last,
+        'social_url': normalizedLinks.firstOrNull ?? '',
+        'social_links': normalizedLinks,
+        'contact_email': contactEmail.trim(),
+        'contact_number': contactNumber.trim(),
+        if (photoUrl != null && photoUrl!.isNotEmpty) 'photo_url': photoUrl,
+        'first_name': first.trim(),
+        'last_name': last.trim(),
         'course': course,
         'year_level': year,
         'bio': bio,
@@ -128,8 +199,6 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                   'photo_url': photoUrl,
                   'id': db.auth.currentUser!.id,
                   'mentor_weekly_hours': details['hours'],
-                  'first_name': first.trim(),
-                  'last_name': last.trim(),
                 }),
         );
       }
@@ -332,46 +401,151 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                         section('Studies', [
                           labeledField(
                             'Course or program',
-                            TextFormField(
-                              initialValue: course,
-                              decoration: decoration('Course or program'),
-                              onChanged: (v) => course = v,
+                            _ClinicSelectField<String>(
+                              title: 'Select your course',
+                              placeholder: 'Choose course',
+                              value: course.isEmpty ? null : course,
+                              options: [
+                                for (final option in courseOptions)
+                                  (option, option),
+                                if (course.isNotEmpty &&
+                                    !courseOptions.contains(course))
+                                  (course, course),
+                              ],
+                              onChanged: (v) =>
+                                  setState(() => course = v ?? ''),
                             ),
                           ),
                           labeledField(
                             'Year level',
-                            DropdownButtonFormField<int>(
-                              initialValue: year?.clamp(1, 5),
-                              decoration: decoration('Year level'),
-                              items: [
-                                for (int i = 1; i <= 5; i++)
-                                  DropdownMenuItem(
-                                    value: i,
-                                    child: Text(yearLabel(i)),
-                                  ),
+                            _ClinicSelectField<int>(
+                              title: 'Select your year level',
+                              placeholder: 'Choose year level',
+                              value: year?.clamp(1, 5),
+                              options: [
+                                for (int i = 1; i <= 5; i++) (i, yearLabel(i)),
                               ],
-                              onChanged: (v) => year = v,
+                              onChanged: (v) => setState(() => year = v),
                             ),
                           ),
                         ]),
-                        section('Links', [
+                        section('Contact & links', [
                           labeledField(
-                            'GitHub link',
+                            'Contact email (optional)',
                             TextFormField(
-                              initialValue: socialUrl,
-                              keyboardType: TextInputType.url,
-                              decoration: decoration('GitHub Link'),
-                              validator: (v) =>
-                                  (v ?? '').trim().isEmpty ||
-                                      v!.trim() == originalLink ||
-                                      (publicProfileLink(v)?.host
-                                                  .toLowerCase() ==
-                                              'github.com' &&
-                                          publicProfileLink(v)!.pathSegments
-                                              .any((s) => s.isNotEmpty))
-                                  ? null
-                                  : 'Enter a GitHub link, such as https://github.com/username.',
-                              onChanged: (v) => socialUrl = v,
+                              initialValue: contactEmail,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: decoration(
+                                'Contact email',
+                              ).copyWith(hintText: 'name@example.com'),
+                              validator: (v) {
+                                final value = (v ?? '').trim();
+                                if (value.isEmpty) return null;
+                                return RegExp(
+                                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                                    ).hasMatch(value)
+                                    ? null
+                                    : 'Enter a valid email address.';
+                              },
+                              onChanged: (v) => contactEmail = v,
+                            ),
+                          ),
+                          labeledField(
+                            'Contact number (optional)',
+                            TextFormField(
+                              initialValue: contactNumber,
+                              keyboardType: TextInputType.phone,
+                              decoration: decoration(
+                                'Contact number',
+                              ).copyWith(hintText: 'e.g. 09XX XXX XXXX'),
+                              onChanged: (v) => contactNumber = v,
+                            ),
+                          ),
+                          labeledField(
+                            'Social or GitHub links (optional)',
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < linkControllers.length;
+                                  i++
+                                ) ...[
+                                  if (i > 0) const SizedBox(height: 10),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: TextFormField(
+                                          controller: linkControllers[i],
+                                          keyboardType: TextInputType.url,
+                                          decoration:
+                                              decoration(
+                                                'Social or GitHub link',
+                                              ).copyWith(
+                                                hintText: i == 0
+                                                    ? 'https://github.com/username'
+                                                    : 'https://linkedin.com/in/username',
+                                              ),
+                                          validator: (v) {
+                                            final normalized =
+                                                normalizeProfileLink(v ?? '');
+                                            if (normalized.isEmpty) return null;
+                                            final uri = publicProfileLink(
+                                              normalized,
+                                            );
+                                            if (uri == null ||
+                                                !uri.host.contains('.')) {
+                                              return 'Enter a valid link (e.g. https://github.com/username).';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                      if (linkControllers.length > 1)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            left: 4,
+                                            top: 4,
+                                          ),
+                                          child: IconButton(
+                                            tooltip: 'Remove link',
+                                            onPressed: () => setState(() {
+                                              final removed = linkControllers
+                                                  .removeAt(i);
+                                              removed.dispose();
+                                            }),
+                                            icon: const Icon(
+                                              Icons.close_rounded,
+                                              size: 20,
+                                              color: Color(0xFF645E69),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                                if (linkControllers.length < 4)
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: TextButton.icon(
+                                        onPressed: () => setState(() {
+                                          linkControllers.add(
+                                            TextEditingController(),
+                                          );
+                                        }),
+                                        icon: const Icon(
+                                          Icons.add_rounded,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Add another link'),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ]),
@@ -451,4 +625,130 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
       ),
     ),
   );
+}
+
+class _ClinicSelectField<T> extends StatelessWidget {
+  const _ClinicSelectField({
+    required this.title,
+    required this.placeholder,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String placeholder;
+  final T? value;
+  final List<(T, String)> options;
+  final ValueChanged<T?> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final chosen = await showRequestSheet<T>(
+      context,
+      (sheet) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF242326),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final option in options)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Material(
+                          color: option.$1 == value
+                              ? const Color(0xFFEEE7F5)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(16),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 2,
+                            ),
+                            title: Text(
+                              option.$2,
+                              style: TextStyle(
+                                fontWeight: option.$1 == value
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: option.$1 == value
+                                    ? const Color(0xFF513878)
+                                    : const Color(0xFF242326),
+                              ),
+                            ),
+                            trailing: option.$1 == value
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    color: Color(0xFF5B3F91),
+                                    size: 20,
+                                  )
+                                : null,
+                            onTap: () => Navigator.pop(sheet, option.$1),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen != null) onChanged(chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedLabel = options
+        .where((o) => o.$1 == value)
+        .map((o) => o.$2)
+        .firstOrNull;
+    return Material(
+      color: const Color(0xFFF0EDF3),
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _pick(context),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  selectedLabel ?? placeholder,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: selectedLabel == null
+                        ? const Color(0xFF7B7384)
+                        : const Color(0xFF242326),
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: Color(0xFF5B3F91),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

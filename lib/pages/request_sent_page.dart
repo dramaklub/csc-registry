@@ -114,6 +114,16 @@ class _RequestSentPageState extends State<RequestSentPage> {
           status: 'Request sent',
           topic: 'Waiting for a mentor',
           star: false,
+          actions: [
+            FilledButton(
+              onPressed: busy ? null : () => Navigator.pop(context),
+              child: const Text('Back to home'),
+            ),
+            OutlinedButton(
+              onPressed: busy ? null : cancel,
+              child: Text(busy ? 'Cancelling…' : 'Cancel request'),
+            ),
+          ],
           children: [
             HandoffTitle(widget.topic, star: room?.isStar == true, size: 20),
             const SizedBox(height: 4),
@@ -146,16 +156,6 @@ class _RequestSentPageState extends State<RequestSentPage> {
                     HandoffRow('Professor', Text(name)),
                 ],
               ),
-          ],
-          actions: [
-            FilledButton(
-              onPressed: busy ? null : () => Navigator.pop(context),
-              child: const Text('Back to home'),
-            ),
-            OutlinedButton(
-              onPressed: busy ? null : cancel,
-              child: Text(busy ? 'Cancelling…' : 'Cancel request'),
-            ),
           ],
         ),
       );
