@@ -128,10 +128,6 @@ class _RoleSetupState extends State<RoleSetup> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Choose how you’ll use The Registry. Your role becomes permanent when you finish setup.',
-              ),
               const SizedBox(height: 24),
               choice(
                 'mentee',

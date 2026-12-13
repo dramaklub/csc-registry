@@ -1,13 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show SharedPreferencesLocalStorage;
 
 import 'clinic_motion.dart';
 
-/// Global theme mode controller, toggled from the Profile screen.
-/// Defaults to Light Mode so existing users see the exact original experience.
+/// Global theme mode controller, toggled from Login and Profile screens.
+/// Defaults to Light Mode and persists locally across OAuth redirects & restarts.
 final ValueNotifier<ThemeMode> clinicThemeMode = ValueNotifier<ThemeMode>(
   ThemeMode.light,
 );
+
+final _themeStorage = SharedPreferencesLocalStorage(
+  persistSessionKey: 'clinic_theme_mode',
+);
+
+Future<void> loadClinicThemeMode() async {
+  try {
+    await _themeStorage.initialize();
+    final saved = await _themeStorage.accessToken();
+    clinicThemeMode.value = saved == 'dark' ? ThemeMode.dark : ThemeMode.light;
+  } catch (_) {}
+}
+
+Future<void> setClinicThemeMode(ThemeMode mode) async {
+  clinicThemeMode.value = mode;
+  try {
+    await _themeStorage.initialize();
+    await _themeStorage.persistSession(mode == ThemeMode.dark ? 'dark' : 'light');
+  } catch (_) {}
+}
 
 /// Semantic color tokens for The Registry:
 /// - Light: Warm Paper (#FAF9F6) + Clinic Purple (#5B3F91) + STAR Yellow (#FFDE59)
@@ -415,9 +437,17 @@ class ClinicBrandMark extends StatelessWidget {
   }
 }
 
-/// Compact Light / Dark segmented pill toggle for the Profile screen.
+/// Compact Light / Dark pill toggle — tapping anywhere alternates Light ↔ Dark.
 class ClinicThemeToggle extends StatelessWidget {
   const ClinicThemeToggle({super.key});
+
+  void _toggle() {
+    setClinicThemeMode(
+      clinicThemeMode.value == ThemeMode.dark
+          ? ThemeMode.light
+          : ThemeMode.dark,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -426,36 +456,40 @@ class ClinicThemeToggle extends StatelessWidget {
       valueListenable: clinicThemeMode,
       builder: (context, mode, _) {
         final dark = mode == ThemeMode.dark;
+        final label = dark ? 'Switch to light mode' : 'Switch to dark mode';
         return Semantics(
+          button: true,
           toggled: dark,
           label: dark ? 'Dark mode enabled' : 'Light mode enabled',
-          hint: dark ? 'Switch to light mode' : 'Switch to dark mode',
-          child: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
+          hint: label,
+          child: Tooltip(
+            message: label,
+            child: Material(
               color: c.surfaceCard,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: c.divider),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _pill(
-                  context,
-                  active: !dark,
-                  icon: Icons.light_mode_rounded,
-                  tooltip: 'Light mode',
-                  onTap: () => clinicThemeMode.value = ThemeMode.light,
+              shape: StadiumBorder(side: BorderSide(color: c.divider)),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _toggle,
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _segment(
+                        context,
+                        active: !dark,
+                        icon: Icons.light_mode_rounded,
+                      ),
+                      const SizedBox(width: 2),
+                      _segment(
+                        context,
+                        active: dark,
+                        icon: Icons.dark_mode_rounded,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 2),
-                _pill(
-                  context,
-                  active: dark,
-                  icon: Icons.dark_mode_rounded,
-                  tooltip: 'Dark mode',
-                  onTap: () => clinicThemeMode.value = ThemeMode.dark,
-                ),
-              ],
+              ),
             ),
           ),
         );
@@ -463,43 +497,27 @@ class ClinicThemeToggle extends StatelessWidget {
     );
   }
 
-  Widget _pill(
+  Widget _segment(
     BuildContext context, {
     required bool active,
     required IconData icon,
-    required String tooltip,
-    required VoidCallback onTap,
   }) {
     final c = ClinicColors.of(context);
     final reduced = MediaQuery.disableAnimationsOf(context);
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: reduced
-                ? Duration.zero
-                : const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: active
-                  ? (c.isDark ? c.accent : c.surface)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Icon(
-              icon,
-              size: 16,
-              color: active
-                  ? (c.isDark ? c.onAccent : c.accent)
-                  : c.inkMuted,
-            ),
-          ),
-        ),
+    return AnimatedContainer(
+      duration: reduced ? Duration.zero : const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: active
+            ? (c.isDark ? c.accent : c.surface)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Icon(
+        icon,
+        size: 16,
+        color: active ? (c.isDark ? c.onAccent : c.accent) : c.inkMuted,
       ),
     );
   }

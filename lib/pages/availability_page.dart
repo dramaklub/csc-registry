@@ -2,6 +2,7 @@ import '../widgets/profile_type.dart';
 
 import 'package:flutter/material.dart';
 import '../widgets/clinic_backdrop.dart';
+import '../widgets/clinic_terms.dart';
 import '../widgets/clinic_theme.dart';
 import '../widgets/request_sheet.dart';
 import 'package:flutter/services.dart';
@@ -20,15 +21,23 @@ String slotTime(BuildContext c, int m) =>
     TimeOfDay(hour: m ~/ 60, minute: m % 60).format(c);
 
 class AvailabilityPage extends StatefulWidget {
-  const AvailabilityPage(this.initial, {super.key, this.day = 1});
+  const AvailabilityPage(
+    this.initial, {
+    super.key,
+    this.day = 1,
+    this.setup = false,
+  });
   final Map<int, List<Slot>> initial;
   final int day;
+  final bool setup;
   @override
   State<AvailabilityPage> createState() => _AvailabilityState();
 }
 
 class _AvailabilityState extends State<AvailabilityPage> {
   late int? expandedDay = widget.day;
+  bool hasReadTerms = false;
+  bool agreedToTerms = false;
   late final slots = {
     for (final e in widget.initial.entries) e.key: [...e.value],
   };
@@ -68,8 +77,14 @@ class _AvailabilityState extends State<AvailabilityPage> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton(
-            onPressed: () => Navigator.pop(context, slots),
-            child: const Text('Confirm availability'),
+            onPressed: widget.setup && !agreedToTerms
+                ? null
+                : () => Navigator.pop(context, slots),
+            child: Text(
+              widget.setup
+                  ? 'Confirm and proceed to The Registry'
+                  : 'Confirm availability',
+            ),
           ),
         ),
       ),
@@ -84,6 +99,15 @@ class _AvailabilityState extends State<AvailabilityPage> {
               const Text('Philippine time · UTC+8'),
               const SizedBox(height: 16),
               for (int day = 1; day <= 7; day++) dayRow(day),
+              if (widget.setup) ...[
+                const SizedBox(height: 16),
+                ClinicTermsConsent(
+                  hasRead: hasReadTerms,
+                  agreed: agreedToTerms,
+                  onOpenedTerms: () => setState(() => hasReadTerms = true),
+                  onChanged: (v) => setState(() => agreedToTerms = v),
+                ),
+              ],
             ],
           ),
         ),

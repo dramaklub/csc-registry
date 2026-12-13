@@ -15,6 +15,7 @@ import 'pages/auth/reset_password_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadClinicThemeMode();
   await Supabase.initialize(url: clinicUrl, anonKey: clinicPublishableKey);
   runApp(const ClinicApp());
 }

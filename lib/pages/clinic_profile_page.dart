@@ -11,6 +11,7 @@ import '../clinic_client.dart';
 import '../profile_options.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_terms.dart';
 import '../widgets/clinic_theme.dart';
 import '../widgets/request_sheet.dart';
 
@@ -215,10 +216,20 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
   }
 
   bool availabilityReviewed = false;
+  bool hasReadTerms = false;
+  bool agreedToTerms = false;
   Future<void> editAvailability([int day = 1]) async {
+    final finishingMentorSetup =
+        widget.setup && mentor && !availabilityReviewed;
     final result = await Navigator.push<Map<int, List<Slot>>>(
       context,
-      MaterialPageRoute(builder: (_) => AvailabilityPage(hours, day: day)),
+      MaterialPageRoute(
+        builder: (_) => AvailabilityPage(
+          hours,
+          day: day,
+          setup: finishingMentorSetup,
+        ),
+      ),
     );
     if (result != null && mounted) {
       setState(() {
@@ -226,7 +237,14 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
           ..clear()
           ..addAll(result);
         availabilityReviewed = true;
+        if (finishingMentorSetup) {
+          hasReadTerms = true;
+          agreedToTerms = true;
+        }
       });
+      if (finishingMentorSetup) {
+        await save();
+      }
     }
   }
 
@@ -316,7 +334,11 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton(
-            onPressed: busy
+            onPressed:
+                busy ||
+                    (widget.setup &&
+                        (!mentor || availabilityReviewed) &&
+                        !agreedToTerms)
                 ? null
                 : () {
                     if (form.currentState?.validate() != true) return;
@@ -332,7 +354,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                   : widget.setup && mentor && !availabilityReviewed
                   ? 'Continue to availability'
                   : widget.setup
-                  ? 'Save profile'
+                  ? 'Proceed to The Registry'
                   : 'Save changes',
             ),
           ),
@@ -614,6 +636,16 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                               trailing: const Icon(Icons.chevron_right),
                               onTap: editAvailability,
                             ),
+                        ],
+                        if (widget.setup && !mentor) ...[
+                          const SizedBox(height: 12),
+                          ClinicTermsConsent(
+                            hasRead: hasReadTerms,
+                            agreed: agreedToTerms,
+                            onOpenedTerms: () =>
+                                setState(() => hasReadTerms = true),
+                            onChanged: (v) => setState(() => agreedToTerms = v),
+                          ),
                         ],
                       ],
                     ),

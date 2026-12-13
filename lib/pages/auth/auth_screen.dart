@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/clinic_feedback.dart';
 import '../../widgets/clinic_loader.dart';
+import '../../widgets/clinic_theme.dart';
 import 'google_auth.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -56,8 +57,9 @@ class _AuthScreenState extends State<AuthScreen>
 
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFCAB7E0),
+      backgroundColor: c.isDark ? c.canvas : const Color(0xFFCAB7E0),
       body: LayoutBuilder(
         builder: (context, bounds) {
           final height = bounds.maxHeight;
@@ -71,10 +73,14 @@ class _AuthScreenState extends State<AuthScreen>
                 height: height * .68,
                 child: AnimatedBuilder(
                   animation: motion,
-                  child: Image.asset(
-                    'assets/login-purple-field.png',
-                    fit: BoxFit.fill,
-                  ),
+                  child: c.isDark
+                      ? CustomPaint(
+                          painter: _DarkLoginFieldPainter(color: c.surface),
+                        )
+                      : Image.asset(
+                          'assets/login-purple-field.png',
+                          fit: BoxFit.fill,
+                        ),
                   builder: (context, child) => Transform.scale(
                     alignment: Alignment.topCenter,
                     scaleX: 1,
@@ -138,13 +144,16 @@ class _AuthScreenState extends State<AuthScreen>
                 ),
               ),
               Align(
-                alignment: const Alignment(0, .78),
+                alignment: const Alignment(0, .86),
                 child: SafeArea(
                   top: false,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: supportsGoogleAuth
-                        ? ConstrainedBox(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (supportsGoogleAuth)
+                          ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 380),
                             child: SizedBox(
                               width: double.infinity,
@@ -160,11 +169,15 @@ class _AuthScreenState extends State<AuthScreen>
                                         ? 0
                                         : 1,
                                   ),
-                                  shadowColor: const WidgetStatePropertyAll(
-                                    Color(0x5552327B),
+                                  shadowColor: WidgetStatePropertyAll(
+                                    c.isDark
+                                        ? const Color(0x66000000)
+                                        : const Color(0x5552327B),
                                   ),
-                                  overlayColor: const WidgetStatePropertyAll(
-                                    Color(0x225B3F91),
+                                  overlayColor: WidgetStatePropertyAll(
+                                    c.isDark
+                                        ? const Color(0x26FFDE59)
+                                        : const Color(0x225B3F91),
                                   ),
                                   backgroundColor: const WidgetStatePropertyAll(
                                     Colors.white,
@@ -182,10 +195,18 @@ class _AuthScreenState extends State<AuthScreen>
                               ),
                             ),
                           )
-                        : const Text(
+                        else
+                          Text(
                             'Open The Registry on Android or the web to continue.',
                             textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: c.isDark ? c.ink : const Color(0xFF242326),
+                            ),
                           ),
+                        const SizedBox(height: 16),
+                        const ClinicThemeToggle(),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -202,4 +223,33 @@ class _AuthScreenState extends State<AuthScreen>
       ),
     );
   }
+}
+
+class _DarkLoginFieldPainter extends CustomPainter {
+  const _DarkLoginFieldPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final edgeY = size.height * 0.888;
+    final controlY = size.height * 1.112;
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, edgeY)
+      ..quadraticBezierTo(size.width / 2, controlY, 0, edgeY)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.fill
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DarkLoginFieldPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

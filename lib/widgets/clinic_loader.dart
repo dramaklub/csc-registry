@@ -42,7 +42,6 @@ class _ClinicLoaderState extends State<ClinicLoader>
   Widget build(BuildContext context) {
     final c = ClinicColors.of(context);
     final size = widget.size;
-    final medallionSize = size * 0.64;
     final strokeWidth = size >= 90 ? 3.5 : 3.0;
     return Semantics(
       label: 'Loading The Registry',
@@ -79,24 +78,6 @@ class _ClinicLoaderState extends State<ClinicLoader>
                     arc1Color: c.loaderArc1,
                     arc2Color: c.loaderArc2,
                   ),
-                ),
-              ),
-              Container(
-                width: medallionSize,
-                height: medallionSize,
-                decoration: BoxDecoration(
-                  color: c.loaderMedallion,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.loaderMedallionBorder),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.isDark
-                          ? const Color(0x33000000)
-                          : const Color(0x10242326),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
                 ),
               ),
             ],
