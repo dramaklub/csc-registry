@@ -140,7 +140,6 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                             subtitle: [
                               if (m.course.isNotEmpty) m.course,
                               if (m.year != null) yearLabel(m.year!),
-                              if (m.hasContactInfo) 'Contact info',
                             ].join(' · '),
                             detail: !m.specialties.contains(widget.topic)
                                 ? ''

@@ -71,7 +71,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        contentPadding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
         leading: Icon(icon, size: 20, color: c.accent),
         title: Text(
           label,
@@ -91,13 +91,28 @@ class _ProfileOverviewState extends State<ProfileOverview> {
             color: c.ink,
           ),
         ),
-        trailing: onCopy == null
-            ? Icon(Icons.open_in_new_rounded, size: 17, color: c.accent)
-            : IconButton(
-                tooltip: 'Copy $label',
-                icon: Icon(Icons.copy_rounded, size: 17, color: c.accent),
-                onPressed: onCopy,
-              ),
+        trailing: SizedBox(
+          width: 40,
+          height: 40,
+          child: onCopy == null
+              ? Center(
+                  child: Icon(
+                    Icons.open_in_new_rounded,
+                    size: 17,
+                    color: c.accent,
+                  ),
+                )
+              : IconButton(
+                  tooltip: 'Copy $label',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 40,
+                    height: 40,
+                  ),
+                  icon: Icon(Icons.copy_rounded, size: 17, color: c.accent),
+                  onPressed: onCopy,
+                ),
+        ),
         onTap: onTap,
       ),
     ),
