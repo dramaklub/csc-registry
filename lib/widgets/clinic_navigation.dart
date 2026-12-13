@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import 'clinic_theme.dart';
+
 class ClinicNavigation extends StatelessWidget {
   const ClinicNavigation({
     super.key,
@@ -14,18 +16,19 @@ class ClinicNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final labels = [mentor ? 'Lobby' : 'Home', 'History', 'Profile'];
     return NavigationBar(
-      backgroundColor: const Color(0xfff1edf5),
+      backgroundColor: c.navBackground,
       surfaceTintColor: Colors.transparent,
       height: 64,
-      indicatorColor: const Color(0xffded1f0),
+      indicatorColor: c.navIndicator,
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
       overlayColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.pressed)
-            ? const Color(0x305b3f91)
+            ? c.accent.withValues(alpha: 0.18)
             : null,
       ),
       selectedIndex: index,
@@ -41,7 +44,7 @@ class ClinicNavigation extends StatelessWidget {
               width: 24,
               height: 24,
               colorFilter: ColorFilter.mode(
-                i == index ? const Color(0xff362646) : const Color(0xff655575),
+                i == index ? c.navActive : c.navInactive,
                 BlendMode.srcIn,
               ),
             ),

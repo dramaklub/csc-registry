@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../clinic_client.dart';
 import 'clinic_feedback.dart';
+import 'clinic_theme.dart';
 
 class ProfilePhoto extends StatefulWidget {
   const ProfilePhoto({
@@ -87,6 +88,7 @@ class _ProfilePhotoState extends State<ProfilePhoto> {
 
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final url = saved ?? widget.url;
     final ImageProvider? image = preview != null
         ? MemoryImage(preview!)
@@ -98,13 +100,13 @@ class _ProfilePhotoState extends State<ProfilePhoto> {
       children: [
         CircleAvatar(
           radius: 78,
-          backgroundColor: const Color(0xFF5B3F91),
+          backgroundColor: c.accent,
           foregroundImage: image,
           onForegroundImageError: image == null ? null : (_, _) {},
           child: Text(
             widget.initials,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: c.onAccent,
               fontSize: 36,
               fontWeight: FontWeight.w600,
             ),

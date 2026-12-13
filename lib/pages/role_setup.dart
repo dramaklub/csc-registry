@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/clinic_backdrop.dart';
-
-import 'package:flutter_svg/flutter_svg.dart';
+import '../widgets/clinic_theme.dart';
 
 import 'clinic_profile_page.dart';
 
@@ -30,6 +29,7 @@ class _RoleSetupState extends State<RoleSetup> {
   }
 
   Widget choice(String role, String label, String description, IconData icon) {
+    final c = ClinicColors.of(context);
     final active = selected == role;
     return Semantics(
       selected: active,
@@ -45,18 +45,20 @@ class _RoleSetupState extends State<RoleSetup> {
             ),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: active ? const Color(0xFFDFD2F2) : const Color(0xFFF0EDF3),
+              color: active ? c.surfaceSelected : c.surfaceSoft,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               children: [
                 CircleAvatar(
                   backgroundColor: active
-                      ? const Color(0xff5b3f91)
-                      : const Color(0xffe4dbed),
+                      ? c.accent
+                      : (c.isDark
+                            ? c.surfaceElevated
+                            : const Color(0xffe4dbed)),
                   foregroundColor: active
-                      ? Colors.white
-                      : const Color(0xff594478),
+                      ? c.onAccent
+                      : (c.isDark ? c.inkMuted : const Color(0xff594478)),
                   child: Icon(icon),
                 ),
                 const SizedBox(width: 14),
@@ -75,9 +77,11 @@ class _RoleSetupState extends State<RoleSetup> {
                       const SizedBox(height: 3),
                       Text(
                         description,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: Color(0xff514958),
+                          color: c.isDark
+                              ? c.inkMuted
+                              : const Color(0xff514958),
                         ),
                       ),
                     ],
@@ -87,8 +91,8 @@ class _RoleSetupState extends State<RoleSetup> {
                 Icon(
                   active ? Icons.check_circle : Icons.radio_button_unchecked,
                   color: active
-                      ? const Color(0xff594091)
-                      : const Color(0xff827888),
+                      ? c.accent
+                      : (c.isDark ? c.inkMuted : const Color(0xff827888)),
                   size: 20,
                 ),
               ],
@@ -101,7 +105,7 @@ class _RoleSetupState extends State<RoleSetup> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFAF9F6),
+    backgroundColor: ClinicColors.of(context).canvas,
     body: ClinicBackdrop(
       footerDots: false,
       child: SafeArea(
@@ -112,13 +116,9 @@ class _RoleSetupState extends State<RoleSetup> {
             shrinkWrap: true,
             padding: const EdgeInsets.all(20),
             children: [
-              Align(
+              const Align(
                 alignment: Alignment.centerLeft,
-                child: SvgPicture.asset(
-                  'assets/mentee_home/brand.svg',
-                  width: 40,
-                  height: 40,
-                ),
+                child: ClinicBrandMark(size: 40),
               ),
               const SizedBox(height: 20),
               Text(

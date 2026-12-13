@@ -1,8 +1,8 @@
 import '../widgets/profile_type.dart';
 
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 import '../widgets/clinic_backdrop.dart';
+import '../widgets/clinic_theme.dart';
 import '../widgets/request_sheet.dart';
 import 'package:flutter/services.dart';
 
@@ -57,10 +57,10 @@ class _AvailabilityState extends State<AvailabilityPage> {
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        actions: [
+        actions: const [
           Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: SvgPicture.asset('assets/mentee_home/brand.svg', width: 28),
+            padding: EdgeInsets.only(right: 16),
+            child: ClinicBrandMark(size: 28),
           ),
         ],
       ),
@@ -91,11 +91,12 @@ class _AvailabilityState extends State<AvailabilityPage> {
     ),
   );
   Widget dayRow(int day) {
+    final c = ClinicColors.of(context);
     final expanded = expandedDay == day;
     final windows = slots[day] ?? const <Slot>[];
     final count = windows.length;
     return Material(
-      color: expanded ? const Color(0xffeee7f5) : Colors.transparent,
+      color: expanded ? c.surfaceCard : Colors.transparent,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -119,7 +120,7 @@ class _AvailabilityState extends State<AvailabilityPage> {
                     count == 0
                         ? '—'
                         : '$count ${count == 1 ? 'slot' : 'slots'}',
-                    style: ProfileType.label,
+                    style: ProfileType.labelOf(context),
                   ),
                   const SizedBox(width: 6),
                   Icon(expanded ? Icons.expand_less : Icons.expand_more),
@@ -260,17 +261,23 @@ class _TimeSlotState extends State<TimeSlotSheet> {
           children: [
             Text(
               widget.old == null ? 'Add time slot' : 'Edit time slot',
-              style: ProfileType.section,
+              style: ProfileType.sectionOf(context),
             ),
-            Text('${weekdays[widget.day - 1]} · Philippine time'),
+            Text(
+              '${weekdays[widget.day - 1]} · Philippine time',
+              style: TextStyle(color: ClinicColors.of(context).inkMuted),
+            ),
             for (int i = 0; i < 2; i++) ...[
               const SizedBox(height: 12),
-              Text(i == 0 ? 'Start' : 'End', style: ProfileType.section),
+              Text(
+                i == 0 ? 'Start' : 'End',
+                style: ProfileType.sectionOf(context),
+              ),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xfff0edf3),
+                  color: ClinicColors.of(context).surfaceSoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(

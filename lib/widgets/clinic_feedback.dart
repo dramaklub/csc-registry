@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'clinic_backdrop.dart';
 import 'clinic_loader.dart';
+import 'clinic_theme.dart';
 
 class ClinicTransition extends StatelessWidget {
   const ClinicTransition(this.message, {super.key, this.subtitle});
@@ -9,9 +10,10 @@ class ClinicTransition extends StatelessWidget {
   final String? subtitle;
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9F6),
+      backgroundColor: c.canvas,
       body: ClinicBackdrop(
         child: SafeArea(
           child: Center(
@@ -25,13 +27,13 @@ class ClinicTransition extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'CCE SKILLS CLINIC',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.4,
-                        color: Color(0xFF7E6D91),
+                        color: c.inkSubtle,
                       ),
                     ),
                     Column(
@@ -42,11 +44,11 @@ class ClinicTransition extends StatelessWidget {
                         Text(
                           message,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Nunito',
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF242326),
+                            color: c.ink,
                           ),
                         ),
                         if (subtitle != null) ...[
@@ -54,10 +56,7 @@ class ClinicTransition extends StatelessWidget {
                           Text(
                             subtitle!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Color(0xFF645E69),
-                            ),
+                            style: TextStyle(fontSize: 14, color: c.inkMuted),
                           ),
                         ],
                       ],
@@ -72,20 +71,20 @@ class ClinicTransition extends StatelessWidget {
                             child: LinearProgressIndicator(
                               minHeight: 4,
                               value: reducedMotion ? 0.35 : null,
-                              backgroundColor: const Color(0xFFEAE2F3),
-                              color: const Color(0xFF5B3F91),
+                              backgroundColor: c.loaderTrack,
+                              color: c.accent,
                             ),
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'THE REGISTRY',
                           style: TextStyle(
                             fontFamily: 'Nunito',
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.2,
-                            color: Color(0xFF5B3F91),
+                            color: c.accent,
                           ),
                         ),
                       ],
@@ -108,22 +107,15 @@ void showClinicToast(
   String message, {
   ToastKind kind = ToastKind.error,
 }) {
+  final c = ClinicColors.of(context);
   final (background, ink, icon) = switch (kind) {
-    ToastKind.error => (
-      const Color(0xFFFBE5E7),
-      const Color(0xFF812D40),
-      Icons.error_outline,
-    ),
+    ToastKind.error => (c.dangerBg, c.dangerInk, Icons.error_outline),
     ToastKind.success => (
-      const Color(0xFFE0F0E6),
-      const Color(0xFF24583B),
+      c.successBg,
+      c.successInk,
       Icons.check_circle_outline,
     ),
-    ToastKind.notice => (
-      const Color(0xFFEAE1F4),
-      const Color(0xFF513377),
-      Icons.info_outline,
-    ),
+    ToastKind.notice => (c.noticeBg, c.noticeInk, Icons.info_outline),
   };
   ScaffoldMessenger.of(context)
     ..removeCurrentSnackBar()
@@ -155,53 +147,61 @@ Future<bool> confirmClinicAction(
 }) async {
   return await showDialog<bool>(
         context: context,
-        builder: (dialog) => AlertDialog(
-          backgroundColor: const Color(0xfffaf9f6),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          scrollable: true,
-          title: Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'Nunito',
-              fontSize: 23,
-              fontWeight: FontWeight.w800,
+        builder: (dialog) {
+          final c = ClinicColors.of(dialog);
+          return AlertDialog(
+            backgroundColor: c.canvas,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
             ),
-          ),
-          content: SizedBox(
-            width: 328,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(message),
-                const SizedBox(height: 20),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: destructive
-                        ? const Color(0xff963e52)
-                        : const Color(0xff59408e),
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                  ),
-                  onPressed: () => Navigator.pop(dialog, true),
-                  child: Text(confirmLabel),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    foregroundColor: const Color(0xff57426e),
-                    side: const BorderSide(color: Color(0xff998ba5)),
-                  ),
-                  onPressed: () => Navigator.pop(dialog, false),
-                  child: Text(dismissLabel),
-                ),
-              ],
+            scrollable: true,
+            title: Text(
+              title,
+              style: TextStyle(
+                fontFamily: 'Nunito',
+                fontSize: 23,
+                fontWeight: FontWeight.w800,
+                color: c.ink,
+              ),
             ),
-          ),
-        ),
+            content: SizedBox(
+              width: 328,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(message, style: TextStyle(color: c.inkMuted)),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: destructive
+                          ? (c.isDark
+                                ? const Color(0xFFD45B70)
+                                : const Color(0xff963e52))
+                          : c.accent,
+                      foregroundColor: destructive ? Colors.white : c.onAccent,
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: () => Navigator.pop(dialog, true),
+                    child: Text(confirmLabel),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      foregroundColor: c.isDark
+                          ? c.ink
+                          : const Color(0xff57426e),
+                      side: BorderSide(color: c.outline),
+                    ),
+                    onPressed: () => Navigator.pop(dialog, false),
+                    child: Text(dismissLabel),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ) ??
       false;
 }

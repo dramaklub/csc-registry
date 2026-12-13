@@ -4,14 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-/// Two-tier Registry backdrop:
-/// - `footerDots: true` (main destination screens): warm paper grain + soft
-///   lavender wash and dot matrix rising ~50% up from the footer.
-/// - `footerDots: false` (secondary/form/history screens): warm paper grain
-///   with subtle corner warmth only, keeping lists and forms distraction-free.
-///
-/// Switching `footerDots` glides the footer dot matrix smoothly down behind
-/// the bottom edge while dissolving (and glides it back up on return).
+import 'clinic_theme.dart';
+
+/// Two-tier Registry backdrop adapted to both Light (warm paper + lilac) and
+/// Dark Direction A (brand charcoal #22232A/#30313A + gold #FFDE59).
 class ClinicBackdrop extends StatefulWidget {
   const ClinicBackdrop({
     super.key,
@@ -61,16 +57,16 @@ class _ClinicBackdropState extends State<ClinicBackdrop>
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
+    final c = ClinicColors.of(context);
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Base warm paper + matte grain (cached once per screen size).
-        const Positioned.fill(
+        Positioned.fill(
           child: IgnorePointer(
             child: ExcludeSemantics(
               child: RepaintBoundary(
                 child: CustomPaint(
-                  painter: _PaperGrainPainter(),
+                  painter: _PaperGrainPainter(c),
                   isComplex: true,
                   willChange: false,
                 ),
@@ -78,7 +74,6 @@ class _ClinicBackdropState extends State<ClinicBackdrop>
             ),
           ),
         ),
-        // Subtle corner warmth fades in smoothly when footer dots exit.
         Positioned.fill(
           child: IgnorePointer(
             child: ExcludeSemantics(
@@ -88,9 +83,9 @@ class _ClinicBackdropState extends State<ClinicBackdrop>
                   opacity: (1.0 - _controller.value).clamp(0.0, 1.0),
                   child: child,
                 ),
-                child: const RepaintBoundary(
+                child: RepaintBoundary(
                   child: CustomPaint(
-                    painter: _SubtleWarmthPainter(),
+                    painter: _SubtleWarmthPainter(c),
                     isComplex: true,
                     willChange: false,
                   ),
@@ -99,8 +94,6 @@ class _ClinicBackdropState extends State<ClinicBackdrop>
             ),
           ),
         ),
-        // Footer lavender wash & dot matrix: slides noticeably down out of
-        // view while staying visible through most of the glide.
         Positioned.fill(
           child: IgnorePointer(
             child: ExcludeSemantics(
@@ -111,16 +104,15 @@ class _ClinicBackdropState extends State<ClinicBackdrop>
                     final t = _controller.value;
                     if (t <= 0.001) return const SizedBox.shrink();
                     final slideT = Curves.easeInOutCubic.transform(t);
-                    // Keep dots legible while gliding down, fading out at the end.
                     final opacityT = Curves.easeOut.transform(t);
                     return FractionalTranslation(
                       translation: Offset(0, (1.0 - slideT) * 0.42),
                       child: Opacity(opacity: opacityT, child: child),
                     );
                   },
-                  child: const RepaintBoundary(
+                  child: RepaintBoundary(
                     child: CustomPaint(
-                      painter: _FooterDotMatrixPainter(),
+                      painter: _FooterDotMatrixPainter(c),
                       isComplex: true,
                       willChange: false,
                     ),
@@ -137,17 +129,16 @@ class _ClinicBackdropState extends State<ClinicBackdrop>
 }
 
 class _PaperGrainPainter extends CustomPainter {
-  const _PaperGrainPainter();
+  const _PaperGrainPainter(this.colors);
 
-  static const _paper = Color(0xFFFAF9F6);
+  final ClinicColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    canvas.drawRect(Offset.zero & size, Paint()..color = _paper);
+    canvas.drawRect(Offset.zero & size, Paint()..color = colors.canvas);
 
-    // Deterministic matte paper tooth cached in RepaintBoundary.
     const cell = 14.0;
     final cols = (size.width / cell).ceil();
     final rows = (size.height / cell).ceil();
@@ -190,7 +181,7 @@ class _PaperGrainPainter extends CustomPainter {
 
     if (darkCount > 0) {
       final darkPaint = Paint()
-        ..color = const Color(0x0C4B443B)
+        ..color = colors.backdropGrainPrimary
         ..strokeWidth = 1.2
         ..strokeCap = StrokeCap.round;
       canvas.drawRawPoints(
@@ -202,7 +193,7 @@ class _PaperGrainPainter extends CustomPainter {
 
     if (lightCount > 0) {
       final lightPaint = Paint()
-        ..color = const Color(0x14FFFFFF)
+        ..color = colors.backdropGrainHighlight
         ..strokeWidth = 1.2
         ..strokeCap = StrokeCap.round;
       canvas.drawRawPoints(
@@ -214,11 +205,14 @@ class _PaperGrainPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PaperGrainPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PaperGrainPainter oldDelegate) =>
+      oldDelegate.colors.isDark != colors.isDark;
 }
 
 class _SubtleWarmthPainter extends CustomPainter {
-  const _SubtleWarmthPainter();
+  const _SubtleWarmthPainter(this.colors);
+
+  final ClinicColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -226,45 +220,51 @@ class _SubtleWarmthPainter extends CustomPainter {
     final fullRect = Offset.zero & size;
     final radius = math.max(size.width, size.height) * 0.65;
 
-    final creamRect = Rect.fromCircle(
+    final topRect = Rect.fromCircle(
       center: Offset(size.width * 0.12, size.height * 0.1),
       radius: radius,
     );
     canvas.drawRect(
       fullRect,
       Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0x1FF4E29A), Color(0x00F4E29A)],
-        ).createShader(creamRect),
+        ..shader = RadialGradient(
+          colors: [
+            colors.warmthTopLeft,
+            colors.warmthTopLeft.withValues(alpha: 0),
+          ],
+        ).createShader(topRect),
     );
 
-    final lilacRect = Rect.fromCircle(
+    final bottomRect = Rect.fromCircle(
       center: Offset(size.width * 0.88, size.height * 0.88),
       radius: radius,
     );
     canvas.drawRect(
       fullRect,
       Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0x22CEC0E2), Color(0x00CEC0E2)],
-        ).createShader(lilacRect),
+        ..shader = RadialGradient(
+          colors: [
+            colors.warmthBottomRight,
+            colors.warmthBottomRight.withValues(alpha: 0),
+          ],
+        ).createShader(bottomRect),
     );
   }
 
   @override
-  bool shouldRepaint(covariant _SubtleWarmthPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SubtleWarmthPainter oldDelegate) =>
+      oldDelegate.colors.isDark != colors.isDark;
 }
 
 class _FooterDotMatrixPainter extends CustomPainter {
-  const _FooterDotMatrixPainter();
+  const _FooterDotMatrixPainter(this.colors);
 
-  static const _dotColor = Color(0xFF5B3F91);
+  final ClinicColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    // Reach roughly halfway up the screen with a long, gentle fade.
     final bandHeight = (size.height * 0.50).clamp(240.0, 420.0);
     final top = math.max(0.0, size.height - bandHeight);
     final actualHeight = size.height - top;
@@ -273,23 +273,22 @@ class _FooterDotMatrixPainter extends CustomPainter {
     final bandRect = Rect.fromLTWH(0, top, size.width, actualHeight);
 
     final washPaint = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.bottomCenter,
         end: Alignment.topCenter,
         colors: [
-          Color(0x94EBE2F6),
-          Color(0x52F1EBF9),
-          Color(0x18F6F2FB),
-          Color(0x00FAF9F6),
+          colors.backdropWashBottom,
+          colors.backdropWashMid,
+          colors.backdropWashUpper,
+          colors.canvas.withValues(alpha: 0),
         ],
-        stops: [0.0, 0.36, 0.72, 1.0],
+        stops: const [0.0, 0.36, 0.72, 1.0],
       ).createShader(bandRect);
     canvas.drawRect(bandRect, washPaint);
 
-    // Fine 16px dot matrix fading smoothly upward to ~50% screen height.
     const spacing = 16.0;
     const radius = 1.15;
-    const maxAlpha = 0.135;
+    final maxAlpha = colors.isDark ? 0.16 : 0.135;
 
     final dotPaint = Paint()..style = PaintingStyle.fill;
     final startX = (size.width % spacing) / 2;
@@ -300,7 +299,7 @@ class _FooterDotMatrixPainter extends CustomPainter {
       final alpha = maxAlpha * fade;
       if (alpha < 0.008) continue;
 
-      dotPaint.color = _dotColor.withValues(alpha: alpha);
+      dotPaint.color = colors.backdropDot.withValues(alpha: alpha);
       for (var x = startX; x <= size.width; x += spacing) {
         canvas.drawCircle(Offset(x, y), radius, dotPaint);
       }
@@ -308,5 +307,6 @@ class _FooterDotMatrixPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _FooterDotMatrixPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _FooterDotMatrixPainter oldDelegate) =>
+      oldDelegate.colors.isDark != colors.isDark;
 }

@@ -1,6 +1,6 @@
 import 'widgets/clinic_feedback.dart';
 import 'widgets/clinic_connection.dart';
-import 'widgets/clinic_motion.dart';
+import 'widgets/clinic_theme.dart';
 
 import 'package:flutter/material.dart';
 
@@ -22,65 +22,17 @@ Future<void> main() async {
 class ClinicApp extends StatelessWidget {
   const ClinicApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'The Registry',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      fontFamily: 'DM Sans',
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(fontFamily: 'Nunito'),
-        displayMedium: TextStyle(fontFamily: 'Nunito'),
-        displaySmall: TextStyle(fontFamily: 'Nunito'),
-        headlineLarge: TextStyle(fontFamily: 'Nunito'),
-        headlineMedium: TextStyle(fontFamily: 'Nunito'),
-        headlineSmall: TextStyle(fontFamily: 'Nunito'),
-        titleLarge: TextStyle(fontFamily: 'Nunito'),
-      ),
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF53179C),
-        primary: const Color(0xFF5B3F91),
-        onPrimary: Colors.white,
-        secondaryContainer: const Color(0xFFEEE7F5),
-        onSecondaryContainer: const Color(0xFF513878),
-        surface: const Color(0xFFF8F8F8),
-      ),
-      scaffoldBackgroundColor: const Color(0xFFF8F8F8),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Color(0xFFFAF9F6),
-        surfaceTintColor: Colors.transparent,
-        dragHandleColor: Color(0xFFC9BDD8),
-        dragHandleSize: Size(40, 4),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        clipBehavior: Clip.antiAlias,
-      ),
-      pageTransitionsTheme: PageTransitionsTheme(
-        builders: {
-          for (final platform in TargetPlatform.values)
-            platform: const ClinicPageTransitionsBuilder(),
-        },
-      ),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          disabledBackgroundColor: const Color(0xFFE3DDE9),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: const Color(0xFF594091),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+    valueListenable: clinicThemeMode,
+    builder: (_, mode, _) => MaterialApp(
+      title: 'The Registry',
+      debugShowCheckedModeBanner: false,
+      theme: buildClinicTheme(Brightness.light),
+      darkTheme: buildClinicTheme(Brightness.dark),
+      themeMode: mode,
+      home: const _AuthGate(),
+      builder: (_, child) => ClinicConnection(child: child!),
     ),
-    home: const _AuthGate(),
-    builder: (_, child) => ClinicConnection(child: child!),
   );
 }
 

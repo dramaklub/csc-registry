@@ -6,8 +6,6 @@ import '../widgets/session_clock.dart';
 
 import 'dart:async';
 
-import 'package:flutter_svg/flutter_svg.dart';
-
 import 'request_sent_page.dart';
 import 'participant_profile_page.dart';
 
@@ -24,6 +22,7 @@ import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
 import '../widgets/clinic_motion.dart';
+import '../widgets/clinic_theme.dart';
 
 Future<void> showMenteeRequest(
   BuildContext context,
@@ -285,14 +284,10 @@ class _SessionRoomPageState extends State<SessionRoomPage>
             toolbarHeight: 48,
             centerTitle: isSessionLog,
             title: isSessionLog ? const Text('Session Log') : null,
-            actions: [
+            actions: const [
               Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: SvgPicture.asset(
-                  'assets/mentee_home/brand.svg',
-                  width: 32,
-                  height: 32,
-                ),
+                padding: EdgeInsets.only(right: 12),
+                child: ClinicBrandMark(size: 32),
               ),
             ],
           ),
@@ -505,25 +500,39 @@ class _SessionRoomPageState extends State<SessionRoomPage>
                               ),
                             ),
                       trailing: r.status == AppointmentStatus.accepted
-                          ? AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 180),
-                              child: Chip(
-                                key: ValueKey(entry.$2),
-                                side: BorderSide.none,
-                                backgroundColor: entry.$2
-                                    ? const Color(0xffceeddb)
-                                    : const Color(0xffe4e3e5),
-                                avatar: Icon(
-                                  entry.$2
-                                      ? Icons.check_circle_outline
-                                      : Icons.schedule,
-                                  size: 16,
-                                  color: entry.$2
-                                      ? const Color(0xff225d3a)
-                                      : const Color(0xff57545a),
-                                ),
-                                label: Text(entry.$2 ? 'Ready' : 'Not ready'),
-                              ),
+                          ? Builder(
+                              builder: (context) {
+                                final c = ClinicColors.of(context);
+                                final readyColor = entry.$2
+                                    ? c.successBg
+                                    : (c.isDark
+                                          ? c.surfaceElevated
+                                          : const Color(0xffe4e3e5));
+                                final readyInk = entry.$2
+                                    ? c.successInk
+                                    : (c.isDark
+                                          ? c.inkMuted
+                                          : const Color(0xff57545a));
+                                return AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 180),
+                                  child: Chip(
+                                    key: ValueKey(entry.$2),
+                                    side: BorderSide.none,
+                                    backgroundColor: readyColor,
+                                    avatar: Icon(
+                                      entry.$2
+                                          ? Icons.check_circle_outline
+                                          : Icons.schedule,
+                                      size: 16,
+                                      color: readyInk,
+                                    ),
+                                    label: Text(
+                                      entry.$2 ? 'Ready' : 'Not ready',
+                                      style: TextStyle(color: readyInk),
+                                    ),
+                                  ),
+                                );
+                              },
                             )
                           : const Icon(Icons.chevron_right),
                     ),

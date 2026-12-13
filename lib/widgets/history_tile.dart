@@ -3,6 +3,7 @@ import 'session_row_trailing.dart';
 import 'package:flutter/material.dart';
 
 import '../appointment_feed.dart';
+import 'clinic_theme.dart';
 
 class HistoryTile extends StatelessWidget {
   const HistoryTile(this.item, {super.key, this.onTap, this.mentor = false});
@@ -11,9 +12,11 @@ class HistoryTile extends StatelessWidget {
   final bool mentor;
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final date = (item.scheduledAt ?? item.createdAt).toLocal();
     final cancelled = item.status == AppointmentStatus.cancelled;
-    final ink = cancelled ? const Color(0xffa83e50) : const Color(0xff216344);
+    final ink = cancelled ? c.dangerInk : c.successInk;
+    final badgeBg = cancelled ? c.dangerBg : c.successBg;
     final month = const [
       'JAN',
       'FEB',
@@ -44,9 +47,7 @@ class HistoryTile extends StatelessWidget {
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(vertical: 5),
                     decoration: BoxDecoration(
-                      color: cancelled
-                          ? const Color(0xfff9dfe0)
-                          : const Color(0xffdaefdf),
+                      color: badgeBg,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Column(
@@ -101,7 +102,7 @@ class HistoryTile extends StatelessWidget {
             ),
           ),
         ),
-        const Divider(height: 1, color: Color(0xffe6e1ea)),
+        Divider(height: 1, color: c.divider),
       ],
     );
   }
@@ -110,24 +111,30 @@ class HistoryTile extends StatelessWidget {
 class EmptyHistory extends StatelessWidget {
   const EmptyHistory({super.key});
   @override
-  Widget build(BuildContext context) => const Card(
-    elevation: 0,
-    color: Color(0xffefeeeb),
-    child: Padding(
-      padding: EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.history, color: Color(0xff5b3f91)),
-          SizedBox(height: 12),
-          Text(
-            'No past sessions.',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 4),
-          Text('Completed sessions and cancelled requests will appear here.'),
-        ],
+  Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
+    return Card(
+      elevation: 0,
+      color: c.surfaceMuted,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.history, color: c.accent),
+            const SizedBox(height: 12),
+            const Text(
+              'No past sessions.',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Completed sessions and cancelled requests will appear here.',
+              style: TextStyle(color: c.inkMuted),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

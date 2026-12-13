@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'clinic_theme.dart';
+
 class HandoffLayout extends StatelessWidget {
   const HandoffLayout({
     super.key,
@@ -25,8 +27,8 @@ class HandoffLayout extends StatelessWidget {
           children: [
             Text(
               status,
-              style: const TextStyle(
-                color: Color(0xff654785),
+              style: TextStyle(
+                color: ClinicColors.of(context).accentMuted,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -81,7 +83,13 @@ class HandoffTitle extends StatelessWidget {
       if (star) ...[
         const SizedBox(width: 12),
         const Chip(
-          label: Text('★ STAR'),
+          label: Text(
+            '★ STAR',
+            style: TextStyle(
+              color: Color(0xFF242326),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           backgroundColor: Color(0xffffde59),
           side: BorderSide.none,
         ),
@@ -106,9 +114,10 @@ class HandoffRow extends StatelessWidget {
   final _RowTone _tone;
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final highlighted = _tone == _RowTone.schedule;
     final muted = _tone == _RowTone.muted;
-    final ink = highlighted ? const Color(0xff503775) : const Color(0xff645e69);
+    final ink = highlighted ? c.accent : c.inkMuted;
     return Column(
       children: [
         Container(
@@ -118,7 +127,7 @@ class HandoffRow extends StatelessWidget {
           ),
           decoration: highlighted
               ? BoxDecoration(
-                  color: const Color(0xffeee7f5),
+                  color: c.isDark ? c.surfaceSelected : c.surfaceCard,
                   borderRadius: BorderRadius.circular(14),
                 )
               : null,

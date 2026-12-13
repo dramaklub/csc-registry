@@ -13,6 +13,7 @@ import '../appointment_detail.dart';
 import '../appointment_repository.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_motion.dart';
+import '../widgets/clinic_theme.dart';
 
 String clinicTime(BuildContext context, DateTime? date) {
   if (date == null) return 'ASAP';
@@ -159,8 +160,8 @@ class _MentorRequestPageState extends State<MentorRequestPage> {
                         children: [
                           Text(
                             title,
-                            style: const TextStyle(
-                              color: Color(0xff654781),
+                            style: TextStyle(
+                              color: ClinicColors.of(context).accentMuted,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

@@ -1,6 +1,5 @@
 import '../widgets/profile_type.dart';
 
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
@@ -9,6 +8,7 @@ import '../clinic_client.dart';
 import '../profile_options.dart';
 import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_theme.dart';
 import '../widgets/profile_overview.dart';
 import 'clinic_profile_page.dart';
 
@@ -79,14 +79,12 @@ class _MyProfilePageState extends State<MyProfilePage> {
         scrolledUnderElevation: 0,
         centerTitle: false,
       automaticallyImplyLeading: false,
-      actions: [
+      actions: const [
+        ClinicThemeToggle(),
+        SizedBox(width: 10),
         Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: SvgPicture.asset(
-            'assets/mentee_home/brand.svg',
-            width: 32,
-            height: 32,
-          ),
+          padding: EdgeInsets.only(right: 16),
+          child: ClinicBrandMark(size: 32),
         ),
       ],
       title: const Text('My profile', style: ProfileType.title),

@@ -3,6 +3,7 @@ import 'profile_type.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'clinic_feedback.dart';
+import 'clinic_theme.dart';
 import 'profile_photo.dart';
 
 import 'package:flutter/material.dart';
@@ -41,9 +42,6 @@ class _ProfileOverviewState extends State<ProfileOverview> {
     return '${time(w.start, period: (w.start < 720) != (w.end < 720))}–${time(w.end)}';
   }
 
-  static const purple = Color(0xFF5B3F91);
-  static const lavender = Color(0xFFE6DFEF);
-
   Future<void> _openExternal(Uri uri, String errorMessage) async {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
@@ -58,7 +56,8 @@ class _ProfileOverviewState extends State<ProfileOverview> {
     }
   }
 
-  Widget _contactRow({
+  Widget _contactRow(
+    ClinicColors c, {
     required IconData icon,
     required String label,
     required String value,
@@ -67,36 +66,36 @@ class _ProfileOverviewState extends State<ProfileOverview> {
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Material(
-      color: const Color(0xFFF3EFF7),
+      color: c.surfaceElevated,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         dense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-        leading: Icon(icon, size: 20, color: purple),
+        leading: Icon(icon, size: 20, color: c.accent),
         title: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF645E69),
+            color: c.inkMuted,
           ),
         ),
         subtitle: Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF242326),
+            color: c.ink,
           ),
         ),
         trailing: onCopy == null
-            ? const Icon(Icons.open_in_new_rounded, size: 17, color: purple)
+            ? Icon(Icons.open_in_new_rounded, size: 17, color: c.accent)
             : IconButton(
                 tooltip: 'Copy $label',
-                icon: const Icon(Icons.copy_rounded, size: 17, color: purple),
+                icon: Icon(Icons.copy_rounded, size: 17, color: c.accent),
                 onPressed: onCopy,
               ),
         onTap: onTap,
@@ -105,6 +104,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
   );
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final p = widget.person;
     final name = p.name.isEmpty
         ? (widget.mentor ? 'Mentor' : 'Mentee')
@@ -119,7 +119,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
       if (p.course.isNotEmpty) p.course,
       if (p.year != null) yearLabel(p.year!),
     ].join(' · ');
-    const heading = ProfileType.section;
+    final heading = ProfileType.sectionOf(context);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
@@ -138,10 +138,11 @@ class _ProfileOverviewState extends State<ProfileOverview> {
             Text(
               name,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 30,
                 fontWeight: FontWeight.bold,
+                color: c.ink,
               ),
             ),
             if (studies.isNotEmpty)
@@ -150,7 +151,9 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                 child: Text(
                   studies,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFF55505D)),
+                  style: TextStyle(
+                    color: c.isDark ? c.inkMuted : const Color(0xFF55505D),
+                  ),
                 ),
               ),
             const SizedBox(height: 16),
@@ -159,8 +162,10 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                 child: FilledButton.tonal(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(136, 46),
-                    backgroundColor: const Color(0xFFF0ECF4),
-                    foregroundColor: purple,
+                    backgroundColor: c.isDark
+                        ? c.surfaceElevated
+                        : const Color(0xFFF0ECF4),
+                    foregroundColor: c.accent,
                   ),
                   onPressed: widget.edit,
                   child: const Text('Edit profile'),
@@ -168,16 +173,17 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               ),
             const Divider(height: 32),
             if (p.bio.trim().isNotEmpty) ...[
-              const Text('About', style: heading),
+              Text('About', style: heading),
               const SizedBox(height: 6),
               Text(p.bio),
             ],
             if (p.hasContactInfo) ...[
               if (p.bio.trim().isNotEmpty) const SizedBox(height: 22),
-              const Text('Contact & links', style: heading),
+              Text('Contact & links', style: heading),
               const SizedBox(height: 10),
               if (p.contactEmail.isNotEmpty)
                 _contactRow(
+                  c,
                   icon: Icons.mail_outline_rounded,
                   label: 'Email',
                   value: p.contactEmail,
@@ -189,6 +195,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                 ),
               if (p.contactNumber.isNotEmpty)
                 _contactRow(
+                  c,
                   icon: Icons.phone_outlined,
                   label: 'Contact number',
                   value: p.contactNumber,
@@ -201,6 +208,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               for (final raw in p.socialLinks)
                 if (publicProfileLink(raw) case final link?)
                   _contactRow(
+                    c,
                     icon: Icons.link_rounded,
                     label: contactLinkLabel(link),
                     value: link.path.length > 1
@@ -226,8 +234,14 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                   children: [
                     for (final t in p.specialties)
                       Chip(
-                        label: Text(expertiseOptions[t] ?? t, softWrap: true),
-                        backgroundColor: lavender,
+                        label: Text(
+                          expertiseOptions[t] ?? t,
+                          softWrap: true,
+                          style: TextStyle(color: c.ink),
+                        ),
+                        backgroundColor: c.isDark
+                            ? c.surfaceElevated
+                            : const Color(0xFFE6DFEF),
                         side: BorderSide.none,
                       ),
                   ],
@@ -236,7 +250,7 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0ECF4),
+                  color: c.isDark ? c.surfaceCard : const Color(0xFFF0ECF4),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
@@ -244,7 +258,10 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                   children: [
                     Text('Weekly availability', style: heading),
                     const SizedBox(height: 6),
-                    const Text('Philippine time · UTC+8'),
+                    Text(
+                      'Philippine time · UTC+8',
+                      style: TextStyle(color: c.inkMuted),
+                    ),
                     const SizedBox(height: 12),
                     if (p.windows.isEmpty) const Text('No hours listed.'),
                     for (int day = 1; day <= 7; day++)
@@ -261,7 +278,10 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                               'Saturday',
                               'Sunday',
                             ][day - 1],
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: c.ink,
+                            ),
                           ),
                         ),
                         for (final w in p.windows.where((w) => w.day == day))
@@ -269,13 +289,14 @@ class _ProfileOverviewState extends State<ProfileOverview> {
                             margin: const EdgeInsets.only(bottom: 6),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: c.isDark ? c.surfaceElevated : Colors.white,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               range(w),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w600,
+                                color: c.ink,
                               ),
                             ),
                           ),
@@ -289,9 +310,9 @@ class _ProfileOverviewState extends State<ProfileOverview> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
-                  backgroundColor: const Color(0xB8FAF9F6),
-                  foregroundColor: const Color(0xFF513878),
-                  side: const BorderSide(color: Color(0xFFB7A4CF), width: 1.4),
+                  backgroundColor: c.signOutBg,
+                  foregroundColor: c.signOutInk,
+                  side: BorderSide(color: c.signOutBorder, width: 1.4),
                   shape: const StadiumBorder(),
                   textStyle: const TextStyle(
                     fontSize: 15,

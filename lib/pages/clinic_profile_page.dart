@@ -1,8 +1,6 @@
 import '../widgets/profile_type.dart';
 import 'availability_page.dart';
 
-import 'package:flutter_svg/flutter_svg.dart';
-
 import '../appointment_detail.dart';
 
 import 'package:flutter/material.dart';
@@ -13,6 +11,7 @@ import '../clinic_client.dart';
 import '../profile_options.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_theme.dart';
 import '../widgets/request_sheet.dart';
 
 class ClinicProfilePage extends StatefulWidget {
@@ -254,7 +253,7 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
   Widget labeledField(String label, Widget field) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(label, style: ProfileType.label),
+      Text(label, style: ProfileType.labelOf(context)),
       const SizedBox(height: 8),
       field,
     ],
@@ -262,33 +261,38 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
   Widget section(String title, List<Widget> fields) => Container(
     margin: const EdgeInsets.only(bottom: 24),
     padding: const EdgeInsets.only(bottom: 20),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Color(0xffe6e1ea))),
+    decoration: BoxDecoration(
+      border: Border(
+        bottom: BorderSide(color: ClinicColors.of(context).divider),
+      ),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: ProfileType.section),
+        Text(title, style: ProfileType.sectionOf(context)),
         for (final field in fields) ...[const SizedBox(height: 12), field],
       ],
     ),
   );
-  InputDecoration decoration(String label) => InputDecoration(
-    semanticCounterText: label,
-    alignLabelWithHint: true,
-    floatingLabelBehavior: FloatingLabelBehavior.always,
-    contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-    filled: true,
-    fillColor: const Color(0xfff0edf3),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide.none,
-    ),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: Color(0xffdfd7e7)),
-    ),
-  );
+  InputDecoration decoration(String label) {
+    final c = ClinicColors.of(context);
+    return InputDecoration(
+      semanticCounterText: label,
+      alignLabelWithHint: true,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      filled: true,
+      fillColor: c.surfaceSoft,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: c.divider),
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
@@ -300,14 +304,10 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
-          actions: [
+          actions: const [
             Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: SvgPicture.asset(
-                'assets/mentee_home/brand.svg',
-                width: 32,
-                height: 32,
-              ),
+              padding: EdgeInsets.only(right: 12),
+              child: ClinicBrandMark(size: 32),
             ),
           ],
           toolbarHeight: 48,
@@ -516,10 +516,12 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                                                   .removeAt(i);
                                               removed.dispose();
                                             }),
-                                            icon: const Icon(
+                                            icon: Icon(
                                               Icons.close_rounded,
                                               size: 20,
-                                              color: Color(0xFF645E69),
+                                              color: ClinicColors.of(
+                                                context,
+                                              ).inkMuted,
                                             ),
                                           ),
                                         ),
@@ -558,9 +560,9 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                             tilePadding: EdgeInsets.zero,
                             expandedAlignment: Alignment.centerLeft,
                             childrenPadding: const EdgeInsets.only(bottom: 16),
-                            title: const Text(
+                            title: Text(
                               'Expertise',
-                              style: ProfileType.section,
+                              style: ProfileType.sectionOf(context),
                             ),
                             subtitle: expertiseOpen
                                 ? null
@@ -602,9 +604,9 @@ class _ClinicProfilePageState extends State<ClinicProfilePage> {
                           if (!widget.setup || availabilityReviewed)
                             ListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: const Text(
+                              title: Text(
                                 'Weekly availability',
-                                style: ProfileType.section,
+                                style: ProfileType.sectionOf(context),
                               ),
                               subtitle: Text(
                                 '${hours.values.fold<int>(0, (n, w) => n + w.length)} time slots · Philippine time',
@@ -645,83 +647,89 @@ class _ClinicSelectField<T> extends StatelessWidget {
   Future<void> _pick(BuildContext context) async {
     final chosen = await showRequestSheet<T>(
       context,
-      (sheet) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontFamily: 'Nunito',
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF242326),
+      (sheet) {
+        final c = ClinicColors.of(sheet);
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: c.ink,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final option in options)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Material(
-                          color: option.$1 == value
-                              ? const Color(0xFFEEE7F5)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(16),
-                          clipBehavior: Clip.antiAlias,
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 2,
-                            ),
-                            title: Text(
-                              option.$2,
-                              style: TextStyle(
-                                fontWeight: option.$1 == value
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: option.$1 == value
-                                    ? const Color(0xFF513878)
-                                    : const Color(0xFF242326),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final option in options)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Material(
+                            color: option.$1 == value
+                                ? (c.isDark ? c.surfaceSelected : c.surfaceCard)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(16),
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 2,
                               ),
+                              title: Text(
+                                option.$2,
+                                style: TextStyle(
+                                  fontWeight: option.$1 == value
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: option.$1 == value
+                                      ? (c.isDark
+                                            ? c.accent
+                                            : const Color(0xFF513878))
+                                      : c.ink,
+                                ),
+                              ),
+                              trailing: option.$1 == value
+                                  ? Icon(
+                                      Icons.check_rounded,
+                                      color: c.accent,
+                                      size: 20,
+                                    )
+                                  : null,
+                              onTap: () => Navigator.pop(sheet, option.$1),
                             ),
-                            trailing: option.$1 == value
-                                ? const Icon(
-                                    Icons.check_rounded,
-                                    color: Color(0xFF5B3F91),
-                                    size: 20,
-                                  )
-                                : null,
-                            onTap: () => Navigator.pop(sheet, option.$1),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
     if (chosen != null) onChanged(chosen);
   }
 
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final selectedLabel = options
         .where((o) => o.$1 == value)
         .map((o) => o.$2)
         .firstOrNull;
     return Material(
-      color: const Color(0xFFF0EDF3),
+      color: c.surfaceSoft,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -736,15 +744,12 @@ class _ClinicSelectField<T> extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     color: selectedLabel == null
-                        ? const Color(0xFF7B7384)
-                        : const Color(0xFF242326),
+                        ? (c.isDark ? c.inkMuted : const Color(0xFF7B7384))
+                        : c.ink,
                   ),
                 ),
               ),
-              const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: Color(0xFF5B3F91),
-              ),
+              Icon(Icons.keyboard_arrow_down_rounded, color: c.accent),
             ],
           ),
         ),

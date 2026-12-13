@@ -7,6 +7,7 @@ import '../clinic_client.dart';
 import 'clinic_backdrop.dart';
 import 'clinic_feedback.dart';
 import 'clinic_motion.dart';
+import 'clinic_theme.dart';
 
 Future<bool> clinicReachable() async {
   final client = http.Client();
@@ -111,6 +112,7 @@ class _ClinicConnectionState extends State<ClinicConnection>
 
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final Widget screen;
     if (!opened) {
       if (online == null) {
@@ -122,7 +124,7 @@ class _ClinicConnectionState extends State<ClinicConnection>
       } else {
         screen = Scaffold(
           key: const ValueKey('launch-offline'),
-          backgroundColor: const Color(0xFFFAF9F6),
+          backgroundColor: c.canvas,
           body: ClinicBackdrop(
             child: SafeArea(
               child: Center(
@@ -132,7 +134,7 @@ class _ClinicConnectionState extends State<ClinicConnection>
                     Icon(
                       Icons.wifi_off_rounded,
                       size: 44,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: c.accent,
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -140,7 +142,10 @@ class _ClinicConnectionState extends State<ClinicConnection>
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 8),
-                    const Text('Reconnect to open The Registry.'),
+                    Text(
+                      'Reconnect to open The Registry.',
+                      style: TextStyle(color: c.inkMuted),
+                    ),
                     const SizedBox(height: 24),
                     FilledButton(
                       onPressed: checking ? null : check,
@@ -161,7 +166,7 @@ class _ClinicConnectionState extends State<ClinicConnection>
           children: [
             if (online == false)
               Material(
-                color: const Color(0xffeee7f5),
+                color: c.noticeBg,
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
@@ -169,11 +174,21 @@ class _ClinicConnectionState extends State<ClinicConnection>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.wifi_off_rounded, size: 16),
+                        Icon(
+                          Icons.wifi_off_rounded,
+                          size: 16,
+                          color: c.noticeInk,
+                        ),
                         const SizedBox(width: 8),
                         Semantics(
                           liveRegion: true,
-                          child: const Text('You’re offline'),
+                          child: Text(
+                            'You’re offline',
+                            style: TextStyle(
+                              color: c.noticeInk,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ],
                     ),

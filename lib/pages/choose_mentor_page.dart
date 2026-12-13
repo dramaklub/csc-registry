@@ -12,6 +12,7 @@ import '../appointment_detail.dart';
 import '../profile_options.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_theme.dart';
 import '../widgets/request_sheet.dart';
 
 class ChooseMentorPage extends StatefulWidget {
@@ -66,7 +67,9 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
+    return PopScope(
     canPop: !busy,
     child: busy
         ? const ClinicTransition(
@@ -178,7 +181,7 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                                   borderRadius: BorderRadius.circular(20),
                                   clipBehavior: Clip.antiAlias,
                                   color: option.id == selected
-                                      ? const Color(0xFFE3D5F3)
+                                      ? c.surfaceSelected
                                       : Colors.transparent,
                                   child: ListTile(
                                     selected: option.id == selected,
@@ -188,10 +191,13 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                                       horizontal: 12,
                                     ),
                                     leading: option.id == null
-                                        ? const CircleAvatar(
+                                        ? CircleAvatar(
                                             radius: 17,
-                                            backgroundColor: Color(0xffeee7f5),
-                                            child: Icon(
+                                            backgroundColor: c.isDark
+                                                ? c.surfaceElevated
+                                                : c.surfaceCard,
+                                            foregroundColor: c.accent,
+                                            child: const Icon(
                                               Icons.all_inclusive,
                                               size: 18,
                                             ),
@@ -211,9 +217,9 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                                             option.subtitle,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
-                                              color: Color(0xFF645E69),
+                                              color: c.inkMuted,
                                             ),
                                           ),
                                     trailing: Row(
@@ -226,15 +232,19 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
                                               vertical: 3,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xffeee7f5),
+                                              color: c.isDark
+                                                  ? c.surfaceElevated
+                                                  : c.surfaceCard,
                                               borderRadius:
                                                   BorderRadius.circular(8),
                                             ),
                                             child: Text(
                                               option.detail,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 11,
-                                                color: Color(0xff513878),
+                                                color: c.isDark
+                                                    ? c.accent
+                                                    : const Color(0xff513878),
                                               ),
                                             ),
                                           ),
@@ -298,4 +308,5 @@ class _ChooseMentorPageState extends State<ChooseMentorPage> {
             ),
           ),
   );
+  }
 }

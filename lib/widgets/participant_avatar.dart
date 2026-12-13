@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../appointment_repository.dart';
+import 'clinic_theme.dart';
 
 /// Keeps the avatar lookup stable while a live room rebuilds.
 class ParticipantAvatar extends StatefulWidget {
@@ -51,10 +52,11 @@ class _ParticipantAvatarState extends State<ParticipantAvatar> {
           .take(2)
           .map((word) => word.characters.first.toUpperCase())
           .join();
+      final c = ClinicColors.of(context);
       return CircleAvatar(
         radius: widget.radius,
-        backgroundColor: const Color(0xffeee7f5),
-        foregroundColor: const Color(0xff594080),
+        backgroundColor: c.isDark ? c.surfaceElevated : const Color(0xffeee7f5),
+        foregroundColor: c.isDark ? c.accent : const Color(0xff594080),
         foregroundImage: url.isEmpty ? null : NetworkImage(url),
         onForegroundImageError: url.isEmpty ? null : (_, _) {},
         child: initials.isEmpty

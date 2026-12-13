@@ -9,6 +9,7 @@ import 'participant_profile_page.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/clinic_feedback.dart';
+import '../widgets/clinic_theme.dart';
 
 class RequestSentPage extends StatefulWidget {
   const RequestSentPage({
@@ -169,8 +170,10 @@ class _RequestSentPageState extends State<RequestSentPage> {
     Widget panel(String title, Widget body) => Container(
       margin: const EdgeInsets.only(bottom: 24),
       padding: const EdgeInsets.only(bottom: 20),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xffe6e1ea))),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: ClinicColors.of(context).divider),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

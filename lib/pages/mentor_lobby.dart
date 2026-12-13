@@ -4,8 +4,6 @@ import '../widgets/confirmed_session_row.dart';
 import '../widgets/history_tile.dart';
 import 'session_history_page.dart';
 
-import 'package:flutter_svg/flutter_svg.dart';
-
 import 'session_room_page.dart';
 import '../widgets/request_summary_header.dart';
 
@@ -16,6 +14,7 @@ import '../appointment_repository.dart';
 import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_loader.dart';
 import '../widgets/clinic_motion.dart';
+import '../widgets/clinic_theme.dart';
 import '../widgets/request_sheet.dart';
 import 'mentor_request_page.dart';
 
@@ -63,54 +62,63 @@ class _MentorLobbyState extends State<MentorLobby> {
     if (mounted) setState(() => feed = widget.repository.watchFeed());
   }
 
-  Widget card(AppointmentSummary item) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: item.isStar == true
-          ? const Color(0xFFF5EFD0)
-          : const Color(0xFFEEE7F5),
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 10,
+  Widget card(ClinicColors c, AppointmentSummary item) {
+    final star = item.isStar == true;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: star ? c.starSurface : c.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: c.isDark && star
+              ? BorderSide(color: c.starAccent.withValues(alpha: 0.28))
+              : BorderSide.none,
         ),
-        onTap: () => open(item),
-        title: Text(
-          item.topic,
-          style: const TextStyle(
-            fontFamily: 'Nunito',
-            fontWeight: FontWeight.bold,
-            fontSize: 19,
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 10,
           ),
-        ),
-        subtitle: Text(
-          [
-            if (item.status == AppointmentStatus.completed)
-              item.feedbackSubmitted
-                  ? 'Feedback received'
-                  : 'Awaiting feedback',
-            if (item.status == AppointmentStatus.cancelled) 'Cancelled',
-            if (item.menteeName.trim().isNotEmpty) item.menteeName.trim(),
-            clinicTime(
-              context,
-              item.section == AppointmentSection.history
-                  ? (item.scheduledAt ?? item.createdAt)
-                  : item.scheduledAt,
+          onTap: () => open(item),
+          title: Text(
+            item.topic,
+            style: const TextStyle(
+              fontFamily: 'Nunito',
+              fontWeight: FontWeight.bold,
+              fontSize: 19,
             ),
-          ].join(' · '),
-          style: item.status == AppointmentStatus.cancelled
-              ? const TextStyle(color: Color(0xFF812D40))
-              : null,
+          ),
+          subtitle: Text(
+            [
+              if (item.status == AppointmentStatus.completed)
+                item.feedbackSubmitted
+                    ? 'Feedback received'
+                    : 'Awaiting feedback',
+              if (item.status == AppointmentStatus.cancelled) 'Cancelled',
+              if (item.menteeName.trim().isNotEmpty) item.menteeName.trim(),
+              clinicTime(
+                context,
+                item.section == AppointmentSection.history
+                    ? (item.scheduledAt ?? item.createdAt)
+                    : item.scheduledAt,
+              ),
+            ].join(' · '),
+            style: item.status == AppointmentStatus.cancelled
+                ? TextStyle(color: c.dangerInk)
+                : null,
+          ),
+          trailing: SessionRowTrailing(star: star),
         ),
-        trailing: SessionRowTrailing(star: item.isStar == true),
       ),
-    ),
-  );
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFAF9F6),
+  Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
+    return Scaffold(
+      backgroundColor: c.canvas,
     bottomNavigationBar: ClinicNavigation(
       index: tab,
       mentor: true,
@@ -173,20 +181,17 @@ class _MentorLobbyState extends State<MentorLobby> {
                     ...[
                       Row(
                         children: [
-                          SvgPicture.asset(
-                            'assets/mentee_home/brand.svg',
-                            height: 36,
-                            width: 36,
-                          ),
+                          const ClinicBrandMark(size: 36),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               widget.name.trim().isEmpty
                                   ? 'Mentor'
                                   : widget.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
+                                color: c.ink,
                               ),
                             ),
                           ),
@@ -225,7 +230,7 @@ class _MentorLobbyState extends State<MentorLobby> {
                               if (tab == 0) ...[
                                 const SizedBox(height: 12),
                                 Material(
-                                  color: const Color(0xFFEEE7F5),
+                                  color: c.surfaceCard,
                                   borderRadius: BorderRadius.circular(28),
                                   child: Padding(
                                     padding: const EdgeInsets.all(4),
@@ -243,12 +248,16 @@ class _MentorLobbyState extends State<MentorLobby> {
                                                   ),
                                                   backgroundColor:
                                                       requested == mine
-                                                      ? const Color(0xFF5B3F91)
+                                                      ? c.accent
                                                       : Colors.transparent,
                                                   foregroundColor:
                                                       requested == mine
-                                                      ? Colors.white
-                                                      : const Color(0xFF574961),
+                                                      ? c.onAccent
+                                                      : (c.isDark
+                                                            ? c.inkMuted
+                                                            : const Color(
+                                                                0xFF574961,
+                                                              )),
                                                 ),
                                                 onPressed: () {
                                                   if (requested == mine) return;
@@ -281,13 +290,14 @@ class _MentorLobbyState extends State<MentorLobby> {
                                     vertical: 16,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF5EFD0),
+                                    color: c.starSurface,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
                                     requested
                                         ? 'No requests specifically for you yet.'
                                         : 'No eligible requests yet.',
+                                    style: TextStyle(color: c.ink),
                                   ),
                                 ),
                               ...items.map(
@@ -297,26 +307,24 @@ class _MentorLobbyState extends State<MentorLobby> {
                                         mentor: true,
                                         onTap: () => open(item),
                                       )
-                                    : card(item),
+                                    : card(c, item),
                               ),
                               if (tab == 0) ...[
-                                const Divider(
-                                  height: 32,
-                                  color: Color(0xFFE7E1EA),
-                                ),
-                                const Text(
+                                Divider(height: 32, color: c.divider),
+                                Text(
                                   'Active rooms',
                                   style: TextStyle(
                                     fontFamily: 'Nunito',
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
+                                    color: c.ink,
                                   ),
                                 ),
                                 const SizedBox(height: 10),
                                 if (active.isEmpty)
-                                  const Text(
+                                  Text(
                                     'No active rooms.',
-                                    style: TextStyle(color: Color(0xFF645E69)),
+                                    style: TextStyle(color: c.inkMuted),
                                   ),
                                 ...active.map(
                                   (item) => ConfirmedSessionRow(
@@ -341,4 +349,5 @@ class _MentorLobbyState extends State<MentorLobby> {
       },
     ),
   );
+  }
 }

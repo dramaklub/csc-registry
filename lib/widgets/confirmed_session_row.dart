@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../appointment_feed.dart';
+import 'clinic_theme.dart';
 
 class ConfirmedSessionRow extends StatefulWidget {
   const ConfirmedSessionRow(
@@ -47,6 +48,7 @@ class _ConfirmedSessionRowState extends State<ConfirmedSessionRow>
 
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final item = widget.item;
     final name = widget.mentor ? item.menteeName : item.mentorName;
     return Padding(
@@ -55,12 +57,21 @@ class _ConfirmedSessionRowState extends State<ConfirmedSessionRow>
         child: CustomPaint(
           painter: _RoomPulse(pulse),
           child: Material(
-            color: const Color(0xff53179c),
+            color: c.isDark ? c.activeRoomBg : const Color(0xff53179c),
             borderRadius: BorderRadius.circular(20),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: widget.onTap,
-              child: Padding(
+              child: Container(
+                decoration: c.isDark
+                    ? BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0x66FFDE59),
+                          width: 1.2,
+                        ),
+                      )
+                    : null,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 14,
@@ -74,7 +85,9 @@ class _ConfirmedSessionRowState extends State<ConfirmedSessionRow>
                       children: [
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: const Color(0xffffefac),
+                            color: c.isDark
+                                ? c.activeRoomBadgeBg
+                                : const Color(0xffffefac),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Padding(
@@ -86,8 +99,10 @@ class _ConfirmedSessionRowState extends State<ConfirmedSessionRow>
                               item.status == AppointmentStatus.inProgress
                                   ? 'Session in progress'
                                   : 'Mentor confirmed',
-                              style: const TextStyle(
-                                color: Color(0xff493600),
+                              style: TextStyle(
+                                color: c.isDark
+                                    ? c.activeRoomBadgeInk
+                                    : const Color(0xff493600),
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12,
                               ),
@@ -107,11 +122,11 @@ class _ConfirmedSessionRowState extends State<ConfirmedSessionRow>
                     const SizedBox(height: 8),
                     Text(
                       item.topic,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: c.activeRoomInk,
                       ),
                     ),
                     Text(
@@ -119,7 +134,9 @@ class _ConfirmedSessionRowState extends State<ConfirmedSessionRow>
                         if (name != null && name.trim().isNotEmpty) name,
                         widget.when,
                       ].join(' · '),
-                      style: const TextStyle(color: Color(0xfff1e2ff)),
+                      style: TextStyle(
+                        color: c.isDark ? c.inkMuted : const Color(0xfff1e2ff),
+                      ),
                     ),
                   ],
                 ),

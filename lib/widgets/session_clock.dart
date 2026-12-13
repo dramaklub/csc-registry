@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'clinic_theme.dart';
+
 class SessionClock extends StatefulWidget {
   const SessionClock({
     super.key,
@@ -93,6 +95,7 @@ class _SessionClockState extends State<SessionClock>
 
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
     final start = widget.start;
     final duration = now.difference(start ?? openedAt);
     String two(int n) => n.toString().padLeft(2, '0');
@@ -132,36 +135,49 @@ class _SessionClockState extends State<SessionClock>
                       vertical: 40,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECE5F4),
+                      color: c.clockBg,
                       borderRadius: BorderRadius.circular(32),
+                      border: c.isDark
+                          ? Border.all(color: c.divider)
+                          : null,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
+                        Text(
                           'Session in progress',
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
+                            color: c.ink,
                           ),
                         ),
                         const SizedBox(height: 12),
                         if (start == null)
-                          const Text('Time since opening this room'),
+                          Text(
+                            'Time since opening this room',
+                            style: TextStyle(color: c.inkMuted),
+                          ),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
                             '${two(seconds ~/ 3600)}:${two(seconds ~/ 60 % 60)}:${two(seconds % 60)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 72,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -2,
-                              color: Color(0xFF443064),
-                              fontFeatures: [FontFeature.tabularFigures()],
+                              color: c.clockDigits,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ),
-                        Text(widget.topic, textAlign: TextAlign.center),
+                        Text(
+                          widget.topic,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: c.inkMuted),
+                        ),
                       ],
                     ),
                   ),

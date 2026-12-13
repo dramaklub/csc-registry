@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'clinic_theme.dart';
+
 class SessionRatingField extends StatelessWidget {
   const SessionRatingField({
     super.key,
@@ -29,8 +31,8 @@ class SessionRatingField extends StatelessWidget {
             ),
             Text(
               field.value == null ? 'Select a rating' : '${field.value} of 5',
-              style: const TextStyle(
-                color: Color(0xff5b3f91),
+              style: TextStyle(
+                color: ClinicColors.of(context).accent,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -68,6 +70,9 @@ class SessionRatingStars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
+    final selectedBg = c.isDark ? c.surfaceSelected : const Color(0xffe4d9f3);
+    final idleBg = c.isDark ? c.surfaceElevated : const Color(0xFFF0ECF4);
     final stars = Row(
       children: [
         for (int n = 1; n <= 5; n++)
@@ -80,14 +85,12 @@ class SessionRatingStars extends StatelessWidget {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  backgroundColor: n <= (value ?? 0)
-                      ? const Color(0xffe4d9f3)
-                      : const Color(0xFFF0ECF4),
-                  foregroundColor: const Color(0xff5b3f91),
-                  disabledForegroundColor: const Color(0xff5b3f91),
+                  backgroundColor: n <= (value ?? 0) ? selectedBg : idleBg,
+                  foregroundColor: c.accent,
+                  disabledForegroundColor: c.accent,
                   disabledBackgroundColor: n <= (value ?? 0)
-                      ? const Color(0xffe4d9f3)
-                      : const Color(0xFFF0ECF4),
+                      ? selectedBg
+                      : idleBg,
                 ),
                 isSelected: n == value,
                 tooltip: '$n of 5',

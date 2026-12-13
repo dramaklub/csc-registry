@@ -5,18 +5,13 @@ import '../widgets/history_tile.dart';
 import '../widgets/request_summary_header.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../appointment_feed.dart';
 import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_loader.dart';
 import '../widgets/clinic_motion.dart';
+import '../widgets/clinic_theme.dart';
 import '../widgets/request_sheet.dart';
-
-const _paper = Color(0xFFFAF9F6);
-const _ink = Color(0xFF242326);
-
-const _lavender = Color(0xFFEEE7F5);
 
 class MenteeHome extends StatefulWidget {
   const MenteeHome({
@@ -58,8 +53,10 @@ class _MenteeHomeState extends State<MenteeHome> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _paper,
+  Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
+    return Scaffold(
+    backgroundColor: c.canvas,
     bottomNavigationBar: ClinicNavigation(
       index: tab,
       onSelect: (index) {
@@ -136,19 +133,15 @@ class _MenteeHomeState extends State<MenteeHome> {
                       ...[
                         Row(
                           children: [
-                            SvgPicture.asset(
-                              'assets/mentee_home/brand.svg',
-                              width: 40,
-                              height: 40,
-                            ),
+                            const ClinicBrandMark(size: 40),
                             const SizedBox(width: 16),
                             Expanded(
                               child: Text(
                                 displayName,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 20,
-                                  color: _ink,
+                                  color: c.ink,
                                 ),
                               ),
                             ),
@@ -193,11 +186,12 @@ class _MenteeHomeState extends State<MenteeHome> {
                                         vertical: 16,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xfff5efd0),
+                                        color: c.starSurface,
                                         borderRadius: BorderRadius.circular(20),
                                       ),
-                                      child: const Text(
+                                      child: Text(
                                         'No pending requests yet.',
+                                        style: TextStyle(color: c.ink),
                                       ),
                                     ),
                                   for (final item in pending)
@@ -206,18 +200,21 @@ class _MenteeHomeState extends State<MenteeHome> {
                                       openRoom: widget.openPending,
                                     ),
                                   const SizedBox(height: 18),
-                                  const Text(
+                                  Text(
                                     'Active rooms',
                                     style: TextStyle(
                                       fontFamily: 'Nunito',
                                       fontSize: 20,
                                       fontWeight: FontWeight.bold,
-                                      color: _ink,
+                                      color: c.ink,
                                     ),
                                   ),
                                   const SizedBox(height: 12),
                                   if (rooms.isEmpty)
-                                    const Text('No active rooms.'),
+                                    Text(
+                                      'No active rooms.',
+                                      style: TextStyle(color: c.inkMuted),
+                                    ),
                                   for (final item in rooms)
                                     _RequestCard(
                                       item: item,
@@ -251,6 +248,7 @@ class _MenteeHomeState extends State<MenteeHome> {
       },
     ),
   );
+  }
 }
 
 String _status(AppointmentStatus status) => switch (status) {
@@ -281,10 +279,18 @@ class _RequestCard extends StatelessWidget {
         onTap: openRoom == null ? null : () => openRoom!(item.id),
       );
     }
+    final c = ClinicColors.of(context);
+    final star = item.isStar == true;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       elevation: 0,
-      color: item.isStar == true ? const Color(0xfff5efd0) : _lavender,
+      color: star ? c.starSurface : c.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: c.isDark && star
+            ? BorderSide(color: c.starAccent.withValues(alpha: 0.28))
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),

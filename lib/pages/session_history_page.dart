@@ -3,8 +3,6 @@ import '../widgets/handoff_layout.dart';
 import '../widgets/clinic_connection.dart';
 import '../widgets/session_outcome_banner.dart';
 
-import 'package:flutter_svg/flutter_svg.dart';
-
 import 'participant_profile_page.dart';
 import '../appointment_detail.dart';
 
@@ -17,6 +15,7 @@ import '../session_history.dart';
 import '../widgets/clinic_backdrop.dart';
 import '../widgets/clinic_loader.dart';
 import '../widgets/clinic_feedback.dart';
+import '../widgets/clinic_theme.dart';
 import '../widgets/session_rating_field.dart';
 
 class SessionHistoryPage extends StatefulWidget {
@@ -52,8 +51,10 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
   Widget panel(String title, Widget body) => Container(
     margin: const EdgeInsets.only(bottom: 24),
     padding: const EdgeInsets.only(bottom: 20),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Color(0xffe6e1ea))),
+    decoration: BoxDecoration(
+      border: Border(
+        bottom: BorderSide(color: ClinicColors.of(context).divider),
+      ),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,14 +131,10 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                 toolbarHeight: 48,
                 centerTitle: true,
                 title: const Text('Session Log'),
-                actions: [
+                actions: const [
                   Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: SvgPicture.asset(
-                      'assets/mentee_home/brand.svg',
-                      width: 32,
-                      height: 32,
-                    ),
+                    padding: EdgeInsets.only(right: 16),
+                    child: ClinicBrandMark(size: 32),
                   ),
                 ],
               ),
@@ -177,8 +174,8 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                       if (feedbackOpen)
                         Text(
                           'Session feedback',
-                          style: const TextStyle(
-                            color: Color(0xff654781),
+                          style: TextStyle(
+                            color: ClinicColors.of(context).accentMuted,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -330,13 +327,15 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                                 const SizedBox(height: 12),
                                 TextFormField(
                                   initialValue: comment,
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     labelText: 'Your notes (optional)',
                                     helperText:
                                         'Shared with your mentor in History.',
                                     filled: true,
-                                    fillColor: Colors.white,
-                                    border: OutlineInputBorder(
+                                    fillColor: ClinicColors.of(context).isDark
+                                        ? ClinicColors.of(context).surfaceSoft
+                                        : Colors.white,
+                                    border: const OutlineInputBorder(
                                       borderRadius: BorderRadius.all(
                                         Radius.circular(14),
                                       ),

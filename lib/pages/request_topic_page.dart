@@ -8,6 +8,7 @@ import '../widgets/request_sheet.dart';
 import '../appointment_repository.dart';
 import '../widgets/clinic_feedback.dart';
 import '../widgets/clinic_loader.dart';
+import '../widgets/clinic_theme.dart';
 import 'choose_mentor_page.dart';
 
 class RequestDraft {
@@ -92,10 +93,6 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
     if (sent != null && mounted) Navigator.pop(context, sent);
   }
 
-  static const field = Color(0xFFF0EDF3);
-  static const selectedFill = Color(0xFFDFD2F2);
-  static const purple = Color(0xFF5B3F91);
-
   Widget labeled(String label, Widget child) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -105,14 +102,14 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
     ],
   );
 
-  InputDecoration decoration([String? hint]) => InputDecoration(
+  InputDecoration decoration(ClinicColors c, [String? hint]) => InputDecoration(
     hintText: hint,
     hintStyle: RequestType.control.copyWith(
       fontWeight: FontWeight.w400,
-      color: const Color(0xff67606e),
+      color: c.inkMuted,
     ),
     filled: true,
-    fillColor: field,
+    fillColor: c.surfaceSoft,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
     border: OutlineInputBorder(
       borderSide: BorderSide.none,
@@ -124,11 +121,16 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
     ),
   );
 
-  Widget timeOption(String label, bool active, VoidCallback tap) => Expanded(
+  Widget timeOption(
+    ClinicColors c,
+    String label,
+    bool active,
+    VoidCallback tap,
+  ) => Expanded(
     child: FilledButton(
       style: FilledButton.styleFrom(
-        backgroundColor: active ? purple : Colors.transparent,
-        foregroundColor: active ? Colors.white : const Color(0xFF242326),
+        backgroundColor: active ? c.accent : Colors.transparent,
+        foregroundColor: active ? c.onAccent : c.ink,
         minimumSize: const Size(0, 48),
       ),
       onPressed: tap,
@@ -140,7 +142,9 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
   );
 
   @override
-  Widget build(BuildContext context) => ClinicBackdrop(
+  Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
+    return ClinicBackdrop(
     footerDots: false,
     child: Scaffold(
       backgroundColor: Colors.transparent,
@@ -174,7 +178,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
               style: RequestType.control,
               initialValue: draft.course,
               key: const ValueKey('course'),
-              decoration: decoration('e.g. IT 101'),
+              decoration: decoration(c, 'e.g. IT 101'),
               onChanged: (v) => draft.course = v,
             ),
           );
@@ -184,7 +188,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
               style: RequestType.control,
               initialValue: draft.professor,
               key: const ValueKey('professor'),
-              decoration: decoration('Professor’s name'),
+              decoration: decoration(c, 'Professor’s name'),
               onChanged: (v) => draft.professor = v,
             ),
           );
@@ -200,8 +204,8 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                         LinearProgressIndicator(
                           value: .5,
                           minHeight: 5,
-                          color: purple,
-                          backgroundColor: field,
+                          color: c.accent,
+                          backgroundColor: c.surfaceSoft,
                           borderRadius: BorderRadius.circular(4),
                         ),
                         const SizedBox(height: 20),
@@ -214,7 +218,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                         labeled(
                           'Topic',
                           ListTile(
-                            tileColor: field,
+                            tileColor: c.surfaceSoft,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
@@ -223,75 +227,80 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                               child: Text(
                                 selected,
                                 style: RequestType.control.copyWith(
-                                  color: purple,
+                                  color: c.accent,
                                 ),
                               ),
                             ),
-                            trailing: const Icon(Icons.expand_more_rounded),
+                            trailing: Icon(
+                              Icons.expand_more_rounded,
+                              color: c.accent,
+                            ),
                             onTap: () async {
                               final choice = await showRequestSheet<String>(
                                 context,
-                                (sheet) => SafeArea(
-                                  top: false,
-                                  child: ListView(
-                                    shrinkWrap: true,
-                                    padding: const EdgeInsets.fromLTRB(
-                                      20,
-                                      0,
-                                      20,
-                                      24,
-                                    ),
-                                    children: [
-                                      Text(
-                                        'Select a topic',
-                                        style: RequestType.heading.copyWith(
-                                          fontSize: 24,
-                                        ),
+                                (sheet) {
+                                  final sc = ClinicColors.of(sheet);
+                                  return SafeArea(
+                                    top: false,
+                                    child: ListView(
+                                      shrinkWrap: true,
+                                      padding: const EdgeInsets.fromLTRB(
+                                        20,
+                                        0,
+                                        20,
+                                        24,
                                       ),
-                                      const SizedBox(height: 12),
-                                      for (final name in names)
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            bottom: 6,
-                                          ),
-                                          child: Material(
-                                            color: name == selected
-                                                ? selectedFill
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(
-                                              16,
-                                            ),
-                                            clipBehavior: Clip.antiAlias,
-                                            child: ListTile(
-                                              contentPadding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 16,
-                                                    vertical: 2,
-                                                  ),
-                                              title: Text(
-                                                name,
-                                                style: RequestType.control
-                                                    .copyWith(
-                                                      color: name == selected
-                                                          ? purple
-                                                          : null,
-                                                    ),
-                                              ),
-                                              trailing: name == selected
-                                                  ? const Icon(
-                                                      Icons.check_rounded,
-                                                      color: purple,
-                                                      size: 20,
-                                                    )
-                                                  : null,
-                                              onTap: () =>
-                                                  Navigator.pop(sheet, name),
-                                            ),
+                                      children: [
+                                        Text(
+                                          'Select a topic',
+                                          style: RequestType.heading.copyWith(
+                                            fontSize: 24,
                                           ),
                                         ),
-                                    ],
-                                  ),
-                                ),
+                                        const SizedBox(height: 12),
+                                        for (final name in names)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 6,
+                                            ),
+                                            child: Material(
+                                              color: name == selected
+                                                  ? sc.surfaceSelected
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                              clipBehavior: Clip.antiAlias,
+                                              child: ListTile(
+                                                contentPadding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 16,
+                                                      vertical: 2,
+                                                    ),
+                                                title: Text(
+                                                  name,
+                                                  style: RequestType.control
+                                                      .copyWith(
+                                                        color: name == selected
+                                                            ? sc.accent
+                                                            : sc.ink,
+                                                      ),
+                                                ),
+                                                trailing: name == selected
+                                                    ? Icon(
+                                                        Icons.check_rounded,
+                                                        color: sc.accent,
+                                                        size: 20,
+                                                      )
+                                                    : null,
+                                                onTap: () =>
+                                                    Navigator.pop(sheet, name),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                },
                                 enableDrag: true,
                               );
                               if (mounted && choice != null) {
@@ -307,7 +316,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                             TextFormField(
                               style: RequestType.control,
                               initialValue: draft.custom,
-                              decoration: decoration('e.g. Git branching'),
+                              decoration: decoration(c, 'e.g. Git branching'),
                               onChanged: (v) => draft.custom = v,
                             ),
                           ),
@@ -318,17 +327,19 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                           Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: field,
+                              color: c.surfaceSoft,
                               borderRadius: BorderRadius.circular(28),
                             ),
                             child: Row(
                               children: [
                                 timeOption(
+                                  c,
                                   'ASAP',
                                   draft.scheduled == null,
                                   () => setState(() => draft.scheduled = null),
                                 ),
                                 timeOption(
+                                  c,
                                   'Schedule',
                                   draft.scheduled != null,
                                   chooseTime,
@@ -344,7 +355,7 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                             TextButton(
                               style: TextButton.styleFrom(
                                 textStyle: RequestType.control,
-                                backgroundColor: field,
+                                backgroundColor: c.surfaceSoft,
                                 alignment: Alignment.centerLeft,
                               ),
                               onPressed: chooseTime,
@@ -365,14 +376,14 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
                         ),
                         const SizedBox(height: 16),
                         Material(
-                          color: draft.star
-                              ? selectedFill
-                              : const Color(0xFFEEE7F5),
+                          color: draft.star ? c.surfaceSelected : c.surfaceCard,
                           borderRadius: BorderRadius.circular(16),
                           child: CheckboxListTile(
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
+                            activeColor: c.accent,
+                            checkColor: c.onAccent,
                             controlAffinity: ListTileControlAffinity.leading,
                             title: const Text(
                               'STAR session',
@@ -415,4 +426,5 @@ class _RequestTopicPageState extends State<RequestTopicPage> {
     ),
     ),
   );
+  }
 }

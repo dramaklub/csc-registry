@@ -7,6 +7,7 @@ import '../widgets/clinic_backdrop.dart';
 import '../appointment_detail.dart';
 import '../appointment_repository.dart';
 import '../widgets/clinic_feedback.dart';
+import '../widgets/clinic_theme.dart';
 import '../widgets/session_rating_field.dart';
 
 class SessionNotesDraft {
@@ -88,7 +89,10 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    final c = ClinicColors.of(context);
+    final fieldFill = c.isDark ? c.surfaceSoft : Colors.white;
+    return PopScope(
     canPop: !saving,
     child: ClinicBackdrop(
       footerDots: false,
@@ -117,10 +121,10 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Text(
+                Text(
                   'Complete session',
                   style: TextStyle(
-                    color: Color(0xff654781),
+                    color: c.accentMuted,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -133,10 +137,10 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
                 Text('Mentee · ${widget.room.menteeName}'),
                 const SizedBox(height: 20),
                 TextFormField(
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
+                    fillColor: fieldFill,
+                    border: const OutlineInputBorder(
                       borderRadius: BorderRadius.all(Radius.circular(14)),
                     ),
                     labelText: 'Mentor’s notes',
@@ -159,10 +163,10 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
                 if (widget.room.isStar == true) ...[
                   const SizedBox(height: 18),
                   TextFormField(
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
+                      fillColor: fieldFill,
+                      border: const OutlineInputBorder(
                         borderRadius: BorderRadius.all(Radius.circular(14)),
                       ),
                       labelText: 'STAR remedial score (optional)',
@@ -181,4 +185,5 @@ class _CompleteSessionPageState extends State<CompleteSessionPage> {
       ),
     ),
   );
+  }
 }
